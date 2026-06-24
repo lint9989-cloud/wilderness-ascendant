@@ -71,6 +71,8 @@ func get_dao_heart_pressure_per_second(is_human_nearby: bool) -> float:
 func should_force_refinement(dao_heart_value: float, is_human_nearby: bool) -> bool:
 	if not is_human_nearby:
 		return false
+	if is_nan(dao_heart_value) or is_inf(dao_heart_value):
+		return false
 
 	var clamped_dao_heart: float = maxf(dao_heart_value, 0.0)
 	match get_tier():

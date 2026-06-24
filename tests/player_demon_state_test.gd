@@ -231,10 +231,26 @@ func _validate_force_refinement() -> bool:
 		return false
 	if not _expect_false("uncontrolled does not force above threshold", uncontrolled.should_force_refinement(60.001, true)):
 		return false
-	return _expect_false(
+	if not _expect_false(
 		"uncontrolled does not force without human",
 		uncontrolled.should_force_refinement(0.0, false)
-	)
+	):
+		return false
+
+	var nonfinite_dao_heart_values: Array[float] = [NAN, INF, -INF]
+	for dao_heart_value: float in nonfinite_dao_heart_values:
+		if not _expect_false(
+			"craving rejects non-finite dao heart %s" % dao_heart_value,
+			craving.should_force_refinement(dao_heart_value, true)
+		):
+			return false
+		if not _expect_false(
+			"uncontrolled rejects non-finite dao heart %s" % dao_heart_value,
+			uncontrolled.should_force_refinement(dao_heart_value, true)
+		):
+			return false
+
+	return true
 
 func _validate_snapshot() -> bool:
 	var state := PlayerDemonStateScript.new()
