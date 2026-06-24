@@ -15,6 +15,10 @@ func _init() -> void:
 		quit(1)
 		return
 
+	if not _validate_nonpositive_time_is_noop():
+		quit(1)
+		return
+
 	if not _validate_actions():
 		quit(1)
 		return
@@ -66,6 +70,32 @@ func _validate_time_changes() -> bool:
 	stats.dao_heart = 50.0
 	stats.rest_for(2.0)
 	return _expect_true("rest restores dao heart", stats.dao_heart > 50.0)
+
+func _validate_nonpositive_time_is_noop() -> bool:
+	var zero_delta_stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+	zero_delta_stats.health = 150.0
+	zero_delta_stats.hunger = -10.0
+	zero_delta_stats.dao_heart = 200.0
+	zero_delta_stats.tick(0.0)
+
+	if not (
+		_expect_close("zero delta preserves health", zero_delta_stats.health, 150.0)
+		and _expect_close("zero delta preserves hunger", zero_delta_stats.hunger, -10.0)
+		and _expect_close("zero delta preserves dao heart", zero_delta_stats.dao_heart, 200.0)
+	):
+		return false
+
+	var negative_delta_stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+	negative_delta_stats.health = 150.0
+	negative_delta_stats.hunger = -10.0
+	negative_delta_stats.dao_heart = 200.0
+	negative_delta_stats.tick(-1.0)
+
+	return (
+		_expect_close("negative delta preserves health", negative_delta_stats.health, 150.0)
+		and _expect_close("negative delta preserves hunger", negative_delta_stats.hunger, -10.0)
+		and _expect_close("negative delta preserves dao heart", negative_delta_stats.dao_heart, 200.0)
+	)
 
 func _validate_actions() -> bool:
 	var stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()

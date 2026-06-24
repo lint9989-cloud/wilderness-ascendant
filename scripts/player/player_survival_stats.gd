@@ -20,8 +20,11 @@ var dao_heart: float = DEFAULT_MAX_DAO_HEART
 
 ## Advances hunger, resting recovery, and starvation damage for the elapsed time.
 func tick(delta: float, _is_moving: bool = false, is_resting: bool = false) -> void:
+	if delta <= 0.0:
+		return
+
 	_clamp_all_stats()
-	if delta <= 0.0 or not is_alive():
+	if not is_alive():
 		return
 
 	hunger -= DEFAULT_HUNGER_DECAY_PER_SECOND * delta
