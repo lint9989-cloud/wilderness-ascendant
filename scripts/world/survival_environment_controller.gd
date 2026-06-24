@@ -88,9 +88,8 @@ func get_status_snapshot() -> Dictionary:
 		"biome_id": _current_biome_id,
 		"biome_name": BiomeType.get_display_name(_current_biome_id),
 		"danger_level": _current_profile.get_danger_level(is_night_value),
-		"mind_drain_per_second": _get_active_mind_drain(is_night_value, is_campfire_protected),
+		"dao_heart_drain_per_second": _get_active_dao_heart_drain(is_night_value, is_campfire_protected),
 		"health_damage_per_second": _get_active_health_damage(is_night_value, is_campfire_protected),
-		"spirit_gain_per_second": _current_profile.spirit_gain_per_second,
 		"campfire_protected": is_campfire_protected,
 	}
 
@@ -107,18 +106,25 @@ func _apply_current_pressure(delta: float) -> void:
 	if not _player.has_method("get_survival_stats"):
 		return
 
-	var stats := _player.call("get_survival_stats") as PlayerSurvivalStats
+	var stats: PlayerSurvivalStats = _player.call("get_survival_stats") as PlayerSurvivalStats
 
 	if stats == null:
 		return
 
-	var is_night_value := _time_system.is_night()
-	var is_campfire_protected := _is_player_protected_by_campfire()
+	var is_night_value: bool = _time_system.is_night()
+	var is_campfire_protected: bool = _is_player_protected_by_campfire()
+	var active_dao_heart_drain: float = _get_active_dao_heart_drain(
+		is_night_value,
+		is_campfire_protected
+	)
+	var active_health_damage: float = _get_active_health_damage(
+		is_night_value,
+		is_campfire_protected
+	)
 	stats.apply_environment_effects(
 		delta,
-		-_get_active_mind_drain(is_night_value, is_campfire_protected),
-		-_get_active_health_damage(is_night_value, is_campfire_protected),
-		_current_profile.spirit_gain_per_second
+		-active_dao_heart_drain,
+		-active_health_damage
 	)
 
 func _is_player_protected_by_campfire() -> bool:
@@ -128,16 +134,16 @@ func _is_player_protected_by_campfire() -> bool:
 		and _building_layer.is_position_protected(_player.global_position)
 	)
 
-func _get_active_mind_drain(is_night_value: bool, is_campfire_protected: bool) -> float:
-	var result := _current_profile.get_mind_drain_per_second(is_night_value)
+func _get_active_dao_heart_drain(is_night_value: bool, is_campfire_protected: bool) -> float:
+	var result: float = _current_profile.get_dao_heart_drain_per_second(is_night_value)
 
 	if is_night_value and is_campfire_protected:
-		result -= _current_profile.night_mind_drain_bonus_per_second
+		result -= _current_profile.night_dao_heart_drain_bonus_per_second
 
 	return maxf(result, 0.0)
 
 func _get_active_health_damage(is_night_value: bool, is_campfire_protected: bool) -> float:
-	var result := _current_profile.get_health_damage_per_second(is_night_value)
+	var result: float = _current_profile.get_health_damage_per_second(is_night_value)
 
 	if is_night_value and is_campfire_protected:
 		result -= _current_profile.night_health_damage_bonus_per_second

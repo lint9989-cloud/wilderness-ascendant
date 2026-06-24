@@ -2,7 +2,9 @@ extends SceneTree
 
 const WorldTimeSystemScript := preload("res://scripts/world/world_time_system.gd")
 const BiomePressureRulesScript := preload("res://scripts/world/biome_pressure_rules.gd")
+const SurvivalEnvironmentControllerScript := preload("res://scripts/world/survival_environment_controller.gd")
 const PlayerSurvivalStatsScript := preload("res://scripts/player/player_survival_stats.gd")
+const DebugPlayerScript := preload("res://scripts/player/debug_player.gd")
 const WorldClockHudScript := preload("res://scripts/ui/world_clock_hud.gd")
 const GAME_MAP := preload("res://scenes/map/game_map.tscn")
 
@@ -18,6 +20,10 @@ func _init() -> void:
 		return
 
 	if not _validate_pressure_application():
+		quit(1)
+		return
+
+	if not _validate_environment_controller():
 		quit(1)
 		return
 
@@ -67,54 +73,120 @@ func _validate_day_night_cycle() -> bool:
 	return _expect_true("clock returns to day", returned_to_day)
 
 func _validate_biome_pressure_profiles() -> bool:
-	var valley := BiomePressureRulesScript.create_profile(BiomeType.Id.MORTAL_VALLEY)
-	var bamboo := BiomePressureRulesScript.create_profile(BiomeType.Id.SPIRIT_BAMBOO_FOREST)
-	var corrupted := BiomePressureRulesScript.create_profile(BiomeType.Id.CORRUPTED_WOOD_FOREST)
-	var swamp := BiomePressureRulesScript.create_profile(BiomeType.Id.YIN_MIST_SWAMP)
-	var sword_grave := BiomePressureRulesScript.create_profile(BiomeType.Id.SWORD_GRAVE_WASTELAND)
+	var valley: BiomePressureProfile = BiomePressureRulesScript.create_profile(BiomeType.Id.MORTAL_VALLEY)
+	var bamboo: BiomePressureProfile = BiomePressureRulesScript.create_profile(BiomeType.Id.SPIRIT_BAMBOO_FOREST)
+	var corrupted: BiomePressureProfile = BiomePressureRulesScript.create_profile(BiomeType.Id.CORRUPTED_WOOD_FOREST)
+	var swamp: BiomePressureProfile = BiomePressureRulesScript.create_profile(BiomeType.Id.YIN_MIST_SWAMP)
+	var sword_grave: BiomePressureProfile = BiomePressureRulesScript.create_profile(BiomeType.Id.SWORD_GRAVE_WASTELAND)
 
 	return (
-		_expect_close("valley has no daytime mind pressure", valley.get_mind_drain_per_second(false), 0.0)
+		_expect_close("valley has no daytime dao heart pressure", valley.get_dao_heart_drain_per_second(false), 0.0)
+		and _expect_close("valley night dao heart pressure tuning", valley.get_dao_heart_drain_per_second(true), 0.04)
 		and _expect_close("valley does not damage health at night", valley.get_health_damage_per_second(true), 0.0)
-		and _expect_true("night pressures the valley", valley.get_mind_drain_per_second(true) > 0.0)
-		and _expect_true("bamboo forest has the best early spirit gain", bamboo.spirit_gain_per_second > valley.spirit_gain_per_second)
+		and _expect_true("night pressures the valley dao heart", valley.get_dao_heart_drain_per_second(true) > 0.0)
+		and _expect_close("bamboo daytime dao heart pressure tuning", bamboo.get_dao_heart_drain_per_second(false), 0.01)
+		and _expect_close("bamboo night dao heart pressure tuning", bamboo.get_dao_heart_drain_per_second(true), 0.04)
+		and _expect_true(
+			"bamboo daytime dao heart drain is below corrupted forest",
+			bamboo.get_dao_heart_drain_per_second(false) < corrupted.get_dao_heart_drain_per_second(false)
+		)
+		and _expect_close("corrupted daytime dao heart pressure tuning", corrupted.get_dao_heart_drain_per_second(false), 0.05)
+		and _expect_close("corrupted night dao heart pressure tuning", corrupted.get_dao_heart_drain_per_second(true), 0.13)
 		and _expect_true("corrupted forest damages health", corrupted.get_health_damage_per_second(false) > 0.0)
-		and _expect_true("swamp mind pressure exceeds corrupted forest", swamp.get_mind_drain_per_second(false) > corrupted.get_mind_drain_per_second(false))
+		and _expect_close("corrupted daytime health damage tuning", corrupted.get_health_damage_per_second(false), 0.008)
+		and _expect_close("corrupted night health damage tuning", corrupted.get_health_damage_per_second(true), 0.015)
+		and _expect_true(
+			"swamp daytime dao heart pressure exceeds corrupted forest",
+			swamp.get_dao_heart_drain_per_second(false) > corrupted.get_dao_heart_drain_per_second(false)
+		)
+		and _expect_close("swamp daytime dao heart pressure tuning", swamp.get_dao_heart_drain_per_second(false), 0.12)
+		and _expect_close("swamp night dao heart pressure tuning", swamp.get_dao_heart_drain_per_second(true), 0.24)
+		and _expect_close("swamp daytime health damage tuning", swamp.get_health_damage_per_second(false), 0.006)
+		and _expect_close("swamp night health damage tuning", swamp.get_health_damage_per_second(true), 0.012)
+		and _expect_close("sword grave daytime dao heart pressure tuning", sword_grave.get_dao_heart_drain_per_second(false), 0.10)
+		and _expect_close("sword grave night dao heart pressure tuning", sword_grave.get_dao_heart_drain_per_second(true), 0.20)
+		and _expect_close("sword grave daytime health damage tuning", sword_grave.get_health_damage_per_second(false), 0.025)
+		and _expect_close("sword grave night health damage tuning", sword_grave.get_health_damage_per_second(true), 0.040)
 		and _expect_true("sword grave has the highest base danger", sword_grave.danger_level > swamp.danger_level)
 		and _expect_true("night raises danger", sword_grave.get_danger_level(true) > sword_grave.get_danger_level(false))
+		and _expect_close("danger level is capped at five", float(sword_grave.get_danger_level(true)), 5.0)
 	)
 
 func _validate_pressure_application() -> bool:
-	var valley := BiomePressureRulesScript.create_profile(BiomeType.Id.MORTAL_VALLEY)
+	var valley: BiomePressureProfile = BiomePressureRulesScript.create_profile(BiomeType.Id.MORTAL_VALLEY)
 	var valley_stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
 	valley_stats.apply_environment_effects(
 		10.0,
-		-valley.get_mind_drain_per_second(true),
-		-valley.get_health_damage_per_second(true),
-		valley.spirit_gain_per_second
+		-valley.get_dao_heart_drain_per_second(true),
+		-valley.get_health_damage_per_second(true)
 	)
 
-	if not _expect_true("new player keeps almost all mind after ten valley night seconds", valley_stats.mind > 99.0):
+	if not _expect_true("new player keeps almost all dao heart after ten valley night seconds", valley_stats.dao_heart > 99.0):
 		return false
 
 	if not _expect_close("valley night does not damage health", valley_stats.health, valley_stats.max_health):
 		return false
 
-	var swamp := BiomePressureRulesScript.create_profile(BiomeType.Id.YIN_MIST_SWAMP)
+	var swamp: BiomePressureProfile = BiomePressureRulesScript.create_profile(BiomeType.Id.YIN_MIST_SWAMP)
 	var swamp_stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
-	var initial_spirit := swamp_stats.spirit
 	swamp_stats.apply_environment_effects(
 		10.0,
-		-swamp.get_mind_drain_per_second(true),
-		-swamp.get_health_damage_per_second(true),
-		swamp.spirit_gain_per_second
+		-swamp.get_dao_heart_drain_per_second(true),
+		-swamp.get_health_damage_per_second(true)
 	)
 
 	return (
-		_expect_true("swamp night lowers mind", swamp_stats.mind < swamp_stats.max_mind)
+		_expect_true("swamp night lowers dao heart", swamp_stats.dao_heart < swamp_stats.max_dao_heart)
 		and _expect_true("swamp night lowers health", swamp_stats.health < swamp_stats.max_health)
-		and _expect_true("dangerous regions still provide spirit", swamp_stats.spirit > initial_spirit)
 	)
+
+func _validate_environment_controller() -> bool:
+	var environment: SurvivalEnvironmentController = SurvivalEnvironmentControllerScript.new()
+	var snapshot: Dictionary = environment.get_status_snapshot()
+
+	if not (
+		_expect_true("snapshot contains dao heart drain", snapshot.has("dao_heart_drain_per_second"))
+		and _expect_true("snapshot contains health damage", snapshot.has("health_damage_per_second"))
+		and _expect_true("snapshot contains campfire protection", snapshot.has("campfire_protected"))
+		and _expect_true("snapshot omits mind drain", not snapshot.has("mind_drain_per_second"))
+		and _expect_true("snapshot omits spirit gain", not snapshot.has("spirit_gain_per_second"))
+	):
+		environment.free()
+		return false
+
+	environment._current_profile = BiomePressureRulesScript.create_profile(BiomeType.Id.CORRUPTED_WOOD_FOREST)
+	if not (
+		_expect_close("unprotected night keeps full dao heart pressure", environment._get_active_dao_heart_drain(true, false), 0.13)
+		and _expect_close("campfire removes only night dao heart bonus", environment._get_active_dao_heart_drain(true, true), 0.05)
+	):
+		environment.free()
+		return false
+
+	environment._current_profile = BiomePressureRulesScript.create_profile(BiomeType.Id.SWORD_GRAVE_WASTELAND)
+	if not (
+		_expect_close("unprotected night keeps full health pressure", environment._get_active_health_damage(true, false), 0.04)
+		and _expect_close("campfire removes only night health bonus", environment._get_active_health_damage(true, true), 0.025)
+	):
+		environment.free()
+		return false
+
+	var time_system: WorldTimeSystem = WorldTimeSystemScript.new()
+	time_system.set_time_of_day(0.80)
+	var player: DebugPlayer = DebugPlayerScript.new()
+	var stats: PlayerSurvivalStats = player.get_survival_stats()
+	environment._time_system = time_system
+	environment._player = player
+	environment._current_profile = BiomePressureRulesScript.create_profile(BiomeType.Id.YIN_MIST_SWAMP)
+	environment._apply_current_pressure(10.0)
+
+	var pressure_applied: bool = (
+		_expect_true("controller lowers dao heart in swamp night", stats.dao_heart < stats.max_dao_heart)
+		and _expect_true("controller lowers health in swamp night", stats.health < stats.max_health)
+	)
+	player.free()
+	time_system.free()
+	environment.free()
+	return pressure_applied
 
 func _validate_game_map_integration() -> bool:
 	var game_map := GAME_MAP.instantiate()
