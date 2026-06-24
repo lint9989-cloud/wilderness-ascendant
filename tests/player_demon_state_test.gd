@@ -9,7 +9,15 @@ func _init() -> void:
 		quit(1)
 		return
 
+	if not _validate_read_only_state():
+		quit(1)
+		return
+
 	if not _validate_intent_changes():
+		quit(1)
+		return
+
+	if not _validate_nonfinite_intent_changes():
 		quit(1)
 		return
 
@@ -39,6 +47,20 @@ func _validate_default_state() -> bool:
 		and _expect_equal("default tier is dormant", state.get_tier(), PlayerDemonStateScript.Tier.DORMANT)
 	)
 
+func _validate_read_only_state() -> bool:
+	var state := PlayerDemonStateScript.new()
+	state.add_demon_intent(10.0)
+	var external_values: Array[float] = [90.0, -1.0, 101.0, NAN, INF, -INF]
+	for external_value: float in external_values:
+		state.demon_intent = external_value
+		if not _expect_close(
+			"external assignment cannot mutate intent with %s" % external_value,
+			state.demon_intent,
+			10.0
+		):
+			return false
+	return true
+
 func _validate_intent_changes() -> bool:
 	var state := PlayerDemonStateScript.new()
 	state.add_demon_intent(30.0)
@@ -65,6 +87,67 @@ func _validate_intent_changes() -> bool:
 	state.reduce_demon_intent(0.0)
 	state.reduce_demon_intent(-20.0)
 	return _expect_close("nonpositive reduction is ignored", state.demon_intent, 0.0)
+
+func _validate_nonfinite_intent_changes() -> bool:
+	var state := PlayerDemonStateScript.new()
+	state.add_demon_intent(40.0)
+
+	state.add_demon_intent(NAN)
+	if not _expect_close("NaN add is ignored", state.demon_intent, 40.0):
+		return false
+	state.reduce_demon_intent(NAN)
+	if not _expect_close("NaN reduction is ignored", state.demon_intent, 40.0):
+		return false
+
+	state.add_demon_intent(-INF)
+	state.reduce_demon_intent(-INF)
+	if not _expect_close("negative infinity amounts are ignored", state.demon_intent, 40.0):
+		return false
+
+	state.add_demon_intent(INF)
+	if not _expect_close("positive infinity add clamps to maximum", state.demon_intent, 100.0):
+		return false
+	if not _expect_finite("positive infinity add stores a finite value", state.demon_intent):
+		return false
+	if not _expect_equal(
+		"positive infinity add produces valid tier",
+		state.get_tier(),
+		PlayerDemonStateScript.Tier.UNCONTROLLED
+	):
+		return false
+
+	var maximum_snapshot: Dictionary = state.get_snapshot()
+	if not (
+		_expect_close("maximum snapshot intent stays valid", maximum_snapshot["demon_intent"] as float, 100.0)
+		and _expect_equal(
+			"maximum snapshot tier stays valid",
+			maximum_snapshot["tier"] as int,
+			PlayerDemonStateScript.Tier.UNCONTROLLED
+		)
+	):
+		return false
+
+	state.reduce_demon_intent(INF)
+	if not _expect_close("positive infinity reduction clamps to zero", state.demon_intent, 0.0):
+		return false
+	if not _expect_finite("positive infinity reduction stores a finite value", state.demon_intent):
+		return false
+	if not _expect_equal(
+		"positive infinity reduction produces valid tier",
+		state.get_tier(),
+		PlayerDemonStateScript.Tier.DORMANT
+	):
+		return false
+
+	var zero_snapshot: Dictionary = state.get_snapshot()
+	return (
+		_expect_close("zero snapshot intent stays valid", zero_snapshot["demon_intent"] as float, 0.0)
+		and _expect_equal(
+			"zero snapshot tier stays valid",
+			zero_snapshot["tier"] as int,
+			PlayerDemonStateScript.Tier.DORMANT
+		)
+	)
 
 func _validate_tier_boundaries() -> bool:
 	var cases: Array[Dictionary] = [
@@ -157,12 +240,33 @@ func _validate_snapshot() -> bool:
 	var state := PlayerDemonStateScript.new()
 	state.add_demon_intent(60.0)
 	var snapshot: Dictionary = state.get_snapshot()
-	return (
+	if not (
 		_expect_equal("snapshot has exactly two entries", snapshot.size(), 2)
 		and _expect_true("snapshot contains demon intent", snapshot.has("demon_intent"))
 		and _expect_true("snapshot contains tier", snapshot.has("tier"))
 		and _expect_close("snapshot returns demon intent", snapshot["demon_intent"] as float, 60.0)
 		and _expect_equal("snapshot returns tier", snapshot["tier"] as int, PlayerDemonStateScript.Tier.CRAVING)
+	):
+		return false
+
+	snapshot["demon_intent"] = 0.0
+	snapshot["tier"] = PlayerDemonStateScript.Tier.DORMANT
+	snapshot["extra"] = true
+	var fresh_snapshot: Dictionary = state.get_snapshot()
+	return (
+		_expect_close("mutating snapshot does not change model intent", state.demon_intent, 60.0)
+		and _expect_equal(
+			"mutating snapshot does not change model tier",
+			state.get_tier(),
+			PlayerDemonStateScript.Tier.CRAVING
+		)
+		and _expect_equal("fresh snapshot still has exactly two entries", fresh_snapshot.size(), 2)
+		and _expect_close("fresh snapshot preserves intent", fresh_snapshot["demon_intent"] as float, 60.0)
+		and _expect_equal(
+			"fresh snapshot preserves tier",
+			fresh_snapshot["tier"] as int,
+			PlayerDemonStateScript.Tier.CRAVING
+		)
 	)
 
 func _expect_true(label: String, condition: bool) -> bool:
@@ -181,6 +285,9 @@ func _expect_equal(label: String, actual: int, expected: int) -> bool:
 
 	printerr("Failed: %s actual=%s expected=%s" % [label, actual, expected])
 	return false
+
+func _expect_finite(label: String, actual: float) -> bool:
+	return _expect_true(label, not is_nan(actual) and not is_inf(actual))
 
 func _expect_close(label: String, actual: float, expected: float) -> bool:
 	if absf(actual - expected) <= FLOAT_EPSILON:

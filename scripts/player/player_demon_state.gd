@@ -19,29 +19,36 @@ const STIRRING_DAO_HEART_PRESSURE_PER_SECOND: float = 0.01
 const CRAVING_DAO_HEART_PRESSURE_PER_SECOND: float = 0.04
 const UNCONTROLLED_DAO_HEART_PRESSURE_PER_SECOND: float = 0.12
 
-var demon_intent: float = 0.0
+var _demon_intent: float = 0.0
+
+## Exposes hidden demon intent for read access while rejecting external mutation.
+var demon_intent: float:
+	get:
+		return _demon_intent
+	set(_value):
+		pass
 
 ## Adds a positive amount of hidden demon intent within its valid range.
 func add_demon_intent(amount: float) -> void:
-	if amount <= 0.0:
+	if is_nan(amount) or amount <= 0.0:
 		return
 
-	demon_intent = clampf(demon_intent + amount, 0.0, MAX_DEMON_INTENT)
+	_demon_intent = clampf(_demon_intent + amount, 0.0, MAX_DEMON_INTENT)
 
 ## Reduces hidden demon intent by a positive amount within its valid range.
 func reduce_demon_intent(amount: float) -> void:
-	if amount <= 0.0:
+	if is_nan(amount) or amount <= 0.0:
 		return
 
-	demon_intent = clampf(demon_intent - amount, 0.0, MAX_DEMON_INTENT)
+	_demon_intent = clampf(_demon_intent - amount, 0.0, MAX_DEMON_INTENT)
 
 ## Returns the current demon-intent tier using inclusive thresholds.
 func get_tier() -> Tier:
-	if demon_intent >= UNCONTROLLED_THRESHOLD:
+	if _demon_intent >= UNCONTROLLED_THRESHOLD:
 		return Tier.UNCONTROLLED
-	if demon_intent >= CRAVING_THRESHOLD:
+	if _demon_intent >= CRAVING_THRESHOLD:
 		return Tier.CRAVING
-	if demon_intent >= STIRRING_THRESHOLD:
+	if _demon_intent >= STIRRING_THRESHOLD:
 		return Tier.STIRRING
 	return Tier.DORMANT
 
@@ -77,6 +84,6 @@ func should_force_refinement(dao_heart_value: float, is_human_nearby: bool) -> b
 ## Returns hidden demon state for persistence and debugging, not normal HUD display.
 func get_snapshot() -> Dictionary[String, Variant]:
 	return {
-		"demon_intent": demon_intent,
+		"demon_intent": _demon_intent,
 		"tier": get_tier(),
 	}
