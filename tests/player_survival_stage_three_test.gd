@@ -11,7 +11,15 @@ func _init() -> void:
 		quit(1)
 		return
 
+	if not _validate_reset_to_defaults():
+		quit(1)
+		return
+
 	if not _validate_time_changes():
+		quit(1)
+		return
+
+	if not _validate_instance_tuning():
 		quit(1)
 		return
 
@@ -20,6 +28,10 @@ func _init() -> void:
 		return
 
 	if not _validate_actions():
+		quit(1)
+		return
+
+	if not _validate_environment_effects():
 		quit(1)
 		return
 
@@ -40,18 +52,41 @@ func _init() -> void:
 
 func _validate_default_values() -> bool:
 	var stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
-	var values: Dictionary = stats.get_values()
+	var values: Dictionary[String, float] = stats.get_values()
 
 	return (
 		_expect_close("health starts full", stats.health, stats.max_health)
 		and _expect_close("hunger starts full", stats.hunger, stats.max_hunger)
 		and _expect_close("dao heart starts full", stats.dao_heart, stats.max_dao_heart)
+		and _expect_true("values contain exactly three entries", values.size() == 3)
 		and _expect_true("values contain health", values.has("health"))
 		and _expect_true("values contain hunger", values.has("hunger"))
 		and _expect_true("values contain dao heart", values.has("dao_heart"))
 		and _expect_true("values omit mind", not values.has("mind"))
 		and _expect_true("values omit spirit", not values.has("spirit"))
+		and _expect_close("values return health", values["health"], stats.health)
+		and _expect_close("values return hunger", values["hunger"], stats.hunger)
+		and _expect_close("values return dao heart", values["dao_heart"], stats.dao_heart)
 		and _expect_true("player starts alive", stats.is_alive())
+	)
+
+func _validate_reset_to_defaults() -> bool:
+	var stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+	stats.max_health = 25.0
+	stats.max_hunger = 30.0
+	stats.max_dao_heart = 35.0
+	stats.health = 5.0
+	stats.hunger = 10.0
+	stats.dao_heart = 15.0
+
+	stats.reset_to_defaults()
+	return (
+		_expect_close("reset restores max health", stats.max_health, 100.0)
+		and _expect_close("reset restores max hunger", stats.max_hunger, 100.0)
+		and _expect_close("reset restores max dao heart", stats.max_dao_heart, 100.0)
+		and _expect_close("reset fills health", stats.health, stats.max_health)
+		and _expect_close("reset fills hunger", stats.hunger, stats.max_hunger)
+		and _expect_close("reset fills dao heart", stats.dao_heart, stats.max_dao_heart)
 	)
 
 func _validate_time_changes() -> bool:
@@ -70,6 +105,36 @@ func _validate_time_changes() -> bool:
 	stats.dao_heart = 50.0
 	stats.rest_for(2.0)
 	return _expect_true("rest restores dao heart", stats.dao_heart > 50.0)
+
+func _validate_instance_tuning() -> bool:
+	var hunger_stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+	hunger_stats.hunger_decay_per_second = 2.0
+	hunger_stats.tick(3.0)
+	if not _expect_close("custom hunger decay is honored", hunger_stats.hunger, 94.0):
+		return false
+
+	var rest_stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+	rest_stats.dao_heart = 40.0
+	rest_stats.rest_dao_heart_recovery_per_second = 5.0
+	rest_stats.rest_for(2.0)
+	if not _expect_close("custom rest recovery is honored", rest_stats.dao_heart, 50.0):
+		return false
+
+	var starvation_stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+	starvation_stats.health = 100.0
+	starvation_stats.hunger = 0.0
+	starvation_stats.starvation_damage_per_second = 3.0
+	starvation_stats.tick(2.0)
+	if not _expect_close("custom starvation damage is honored", starvation_stats.health, 94.0):
+		return false
+
+	var gather_stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+	gather_stats.hunger = 10.0
+	gather_stats.gather_hunger_cost = 4.0
+	if not _expect_true("custom-cost gather succeeds", gather_stats.apply_gather_action()):
+		return false
+
+	return _expect_close("custom gather cost is honored", gather_stats.hunger, 6.0)
 
 func _validate_nonpositive_time_is_noop() -> bool:
 	var zero_delta_stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
@@ -125,6 +190,30 @@ func _validate_actions() -> bool:
 
 	stats.apply_food(1000.0)
 	return _expect_close("food clamps hunger", stats.hunger, stats.max_hunger)
+
+func _validate_environment_effects() -> bool:
+	var stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+	stats.dao_heart = 50.0
+	stats.health = 80.0
+	stats.apply_environment_effects(2.0, -3.0, 4.0)
+
+	if not _expect_close("negative environment rate lowers dao heart", stats.dao_heart, 44.0):
+		return false
+	if not _expect_close("positive environment rate raises health", stats.health, 88.0):
+		return false
+
+	stats.apply_environment_effects(1.0, 2.0, -5.0)
+	if not _expect_close("positive environment rate raises dao heart", stats.dao_heart, 46.0):
+		return false
+	if not _expect_close("negative environment rate lowers health", stats.health, 83.0):
+		return false
+
+	stats.apply_environment_effects(0.0, 100.0, 100.0)
+	stats.apply_environment_effects(-2.0, 100.0, 100.0)
+	return (
+		_expect_close("nonpositive environment delta preserves dao heart", stats.dao_heart, 46.0)
+		and _expect_close("nonpositive environment delta preserves health", stats.health, 83.0)
+	)
 
 func _validate_starvation_damage() -> bool:
 	var stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()

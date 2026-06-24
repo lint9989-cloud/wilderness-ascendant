@@ -18,6 +18,20 @@ var health: float = DEFAULT_MAX_HEALTH
 var hunger: float = DEFAULT_MAX_HUNGER
 var dao_heart: float = DEFAULT_MAX_DAO_HEART
 
+var hunger_decay_per_second: float = DEFAULT_HUNGER_DECAY_PER_SECOND
+var rest_dao_heart_recovery_per_second: float = DEFAULT_REST_DAO_HEART_RECOVERY_PER_SECOND
+var starvation_damage_per_second: float = DEFAULT_STARVATION_DAMAGE_PER_SECOND
+var gather_hunger_cost: float = DEFAULT_GATHER_HUNGER_COST
+
+## Restores survival maxima and current values to their playable defaults.
+func reset_to_defaults() -> void:
+	max_health = DEFAULT_MAX_HEALTH
+	max_hunger = DEFAULT_MAX_HUNGER
+	max_dao_heart = DEFAULT_MAX_DAO_HEART
+	health = max_health
+	hunger = max_hunger
+	dao_heart = max_dao_heart
+
 ## Advances hunger, resting recovery, and starvation damage for the elapsed time.
 func tick(delta: float, _is_moving: bool = false, is_resting: bool = false) -> void:
 	if delta <= 0.0:
@@ -27,9 +41,9 @@ func tick(delta: float, _is_moving: bool = false, is_resting: bool = false) -> v
 	if not is_alive():
 		return
 
-	hunger -= DEFAULT_HUNGER_DECAY_PER_SECOND * delta
+	hunger -= hunger_decay_per_second * delta
 	if is_resting:
-		dao_heart += DEFAULT_REST_DAO_HEART_RECOVERY_PER_SECOND * delta
+		dao_heart += rest_dao_heart_recovery_per_second * delta
 
 	_clamp_all_stats()
 	_apply_survival_damage(delta)
@@ -40,7 +54,7 @@ func apply_gather_action() -> bool:
 	if not is_alive():
 		return false
 
-	hunger -= DEFAULT_GATHER_HUNGER_COST
+	hunger -= gather_hunger_cost
 	_clamp_all_stats()
 	return true
 
@@ -91,7 +105,7 @@ func get_values() -> Dictionary[String, float]:
 
 func _apply_survival_damage(delta: float) -> void:
 	if hunger <= 0.0:
-		health -= DEFAULT_STARVATION_DAMAGE_PER_SECOND * delta
+		health -= starvation_damage_per_second * delta
 
 func _clamp_all_stats() -> void:
 	health = clampf(health, 0.0, max_health)
