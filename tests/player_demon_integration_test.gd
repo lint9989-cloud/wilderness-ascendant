@@ -14,6 +14,14 @@ func _init() -> void:
 		quit(1)
 		return
 
+	if not _validate_capped_refinement_costs():
+		quit(1)
+		return
+
+	if not _validate_dead_player_refinement_is_atomic():
+		quit(1)
+		return
+
 	if not _validate_player_state_isolation():
 		quit(1)
 		return
@@ -63,25 +71,69 @@ func _validate_debug_player_refinement() -> bool:
 	player.free()
 	return passed
 
+func _validate_capped_refinement_costs() -> bool:
+	var game_player: GamePlayer = GamePlayerScript.new()
+	var debug_player: DebugPlayer = DebugPlayerScript.new()
+	var game_passed := _expect_capped_refinement_cost(
+		"game player",
+		game_player.get_demon_state(),
+		game_player.get_survival_stats(),
+		Callable(game_player, "record_human_refinement")
+	)
+	var debug_passed := _expect_capped_refinement_cost(
+		"debug player",
+		debug_player.get_demon_state(),
+		debug_player.get_survival_stats(),
+		Callable(debug_player, "record_human_refinement")
+	)
+	game_player.free()
+	debug_player.free()
+	return game_passed and debug_passed
+
+func _validate_dead_player_refinement_is_atomic() -> bool:
+	var game_player: GamePlayer = GamePlayerScript.new()
+	var debug_player: DebugPlayer = DebugPlayerScript.new()
+	var game_passed := _expect_dead_refinement_is_atomic(
+		"game player",
+		game_player.get_demon_state(),
+		game_player.get_survival_stats(),
+		Callable(game_player, "record_human_refinement")
+	)
+	var debug_passed := _expect_dead_refinement_is_atomic(
+		"debug player",
+		debug_player.get_demon_state(),
+		debug_player.get_survival_stats(),
+		Callable(debug_player, "record_human_refinement")
+	)
+	game_player.free()
+	debug_player.free()
+	return game_passed and debug_passed
+
 func _validate_player_state_isolation() -> bool:
 	var first_game_player: GamePlayer = GamePlayerScript.new()
 	var second_game_player: GamePlayer = GamePlayerScript.new()
-	var debug_player: DebugPlayer = DebugPlayerScript.new()
+	var first_debug_player: DebugPlayer = DebugPlayerScript.new()
+	var second_debug_player: DebugPlayer = DebugPlayerScript.new()
 	var first_state: PlayerDemonState = first_game_player.get_demon_state()
 	var second_state: PlayerDemonState = second_game_player.get_demon_state()
-	var debug_state: PlayerDemonState = debug_player.get_demon_state()
+	var first_debug_state: PlayerDemonState = first_debug_player.get_demon_state()
+	var second_debug_state: PlayerDemonState = second_debug_player.get_demon_state()
 
 	first_game_player.record_human_refinement(12.0)
+	first_debug_player.record_human_refinement(7.0)
 	var passed := (
 		_expect_true("game players own distinct demon states", first_state != second_state)
-		and _expect_true("formal and debug players own distinct demon states", first_state != debug_state)
+		and _expect_true("debug players own distinct demon states", first_debug_state != second_debug_state)
+		and _expect_true("formal and debug players own distinct demon states", first_state != first_debug_state)
 		and _expect_close("first player mutation is retained", first_state.demon_intent, 12.0)
 		and _expect_close("second player is unaffected", second_state.demon_intent, 0.0)
-		and _expect_close("debug player is unaffected", debug_state.demon_intent, 0.0)
+		and _expect_close("first debug player mutation is retained", first_debug_state.demon_intent, 7.0)
+		and _expect_close("second debug player is unaffected", second_debug_state.demon_intent, 0.0)
 	)
 	first_game_player.free()
 	second_game_player.free()
-	debug_player.free()
+	first_debug_player.free()
+	second_debug_player.free()
 	return passed
 
 func _validate_game_player_invalid_gains() -> bool:
@@ -131,6 +183,52 @@ func _expect_invalid_gains_are_noops(
 			return false
 
 	return true
+
+func _expect_capped_refinement_cost(
+	label: String,
+	demon_state: PlayerDemonState,
+	survival_stats: PlayerSurvivalStats,
+	record_refinement: Callable
+) -> bool:
+	record_refinement.call(90.0)
+	record_refinement.call(30.0)
+	var passed := (
+		_expect_close("%s caps demon intent" % label, demon_state.demon_intent, 100.0)
+		and _expect_close(
+			"%s charges only accepted intent near cap" % label,
+			survival_stats.dao_heart,
+			50.0
+		)
+	)
+
+	record_refinement.call(30.0)
+	return (
+		_expect_close("%s remains at demon intent cap" % label, demon_state.demon_intent, 100.0)
+		and _expect_close(
+			"%s charges nothing when already capped" % label,
+			survival_stats.dao_heart,
+			50.0
+		)
+		and passed
+	)
+
+func _expect_dead_refinement_is_atomic(
+	label: String,
+	demon_state: PlayerDemonState,
+	survival_stats: PlayerSurvivalStats,
+	record_refinement: Callable
+) -> bool:
+	record_refinement.call(20.0)
+	survival_stats.health = 0.0
+	record_refinement.call(30.0)
+	return (
+		_expect_close("%s dead refinement preserves demon intent" % label, demon_state.demon_intent, 20.0)
+		and _expect_close(
+			"%s dead refinement preserves dao heart" % label,
+			survival_stats.dao_heart,
+			90.0
+		)
+	)
 
 func _expect_visible_values_only(label: String, values: Dictionary[String, float]) -> bool:
 	return (
