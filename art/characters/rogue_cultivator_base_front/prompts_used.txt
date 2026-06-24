@@ -1,0 +1,26 @@
+Built-in image generation mode
+
+BODY PARTS
+Use the provided character image as the exact visual reference and separate the
+same character into a 4x4 modular Godot Skeleton2D atlas: back hair, clean head
+and face, front hair, torso, left and right arm sections, hands, thighs, lower
+legs, and feet. Preserve the hand-drawn ink linework, pale skin, painterly
+texture, exaggerated proportions, face, eyes, hair silhouette, hairpin, ribbons,
+and front-view design. Use one isolated part per invisible cell with joint
+overlap, generous padding, and a uniform #FF00FF background. No grid lines,
+labels, text, shadows, borders, or watermark.
+
+ARM CORRECTION
+Create an exact 2x3 atlas from the same reference. Top row: screen-left upper
+arm only, forearm only, and hand only. Bottom row: matching screen-right parts.
+Every arm section must stop at its named joint and use rounded overlap caps.
+Preserve the original style and asymmetry. Use a uniform #FF00FF background with
+no full combined arms, duplicates, labels, grid lines, text, or watermark.
+
+LEG CORRECTION
+Create an exact 2x3 atlas from the same reference. Top row: screen-left thigh
+only, lower leg only, and foot only. Bottom row: matching screen-right parts.
+Every leg section must stop at its named joint and use rounded overlap caps.
+Preserve the original style, anatomy, bare feet, and asymmetry. Use a uniform
+#FF00FF background with no full combined legs, duplicates, labels, grid lines,
+text, or watermark.

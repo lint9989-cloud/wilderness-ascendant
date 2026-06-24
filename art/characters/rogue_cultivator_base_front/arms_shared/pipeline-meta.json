@@ -1,0 +1,219 @@
+{
+  "target": "asset",
+  "mode": "sheet",
+  "prompt": "",
+  "role": "",
+  "input": "D:\\wilderness-ascendant\\art\\characters\\rogue_cultivator_base_front\\arm_parts_keyed.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 200,
+  "rows": 2,
+  "cols": 3,
+  "cell_size": 512,
+  "fit_scale": 0.88,
+  "trim_border": 4,
+  "edge_clean_depth": 0,
+  "align": "center",
+  "shared_scale": true,
+  "component_mode": "all",
+  "component_padding": 4,
+  "min_component_area": 18,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "arm-1",
+    "arm-2",
+    "arm-3",
+    "arm-4",
+    "arm-5",
+    "arm-6"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        511,
+        513
+      ],
+      "component_mode": "all",
+      "component_count": 1,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        260,
+        44,
+        360,
+        465
+      ],
+      "edge_touch": false,
+      "output_size": [
+        107,
+        450
+      ],
+      "paste_position": [
+        202,
+        31
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        511,
+        0,
+        1022,
+        513
+      ],
+      "component_mode": "all",
+      "component_count": 1,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        220,
+        42,
+        290,
+        428
+      ],
+      "edge_touch": false,
+      "output_size": [
+        74,
+        413
+      ],
+      "paste_position": [
+        219,
+        49
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        1022,
+        0,
+        1533,
+        513
+      ],
+      "component_mode": "all",
+      "component_count": 1,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        119,
+        70,
+        230,
+        430
+      ],
+      "edge_touch": false,
+      "output_size": [
+        118,
+        385
+      ],
+      "paste_position": [
+        197,
+        63
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        513,
+        511,
+        1026
+      ],
+      "component_mode": "all",
+      "component_count": 1,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        265,
+        42,
+        365,
+        463
+      ],
+      "edge_touch": false,
+      "output_size": [
+        107,
+        450
+      ],
+      "paste_position": [
+        202,
+        31
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        511,
+        513,
+        1022,
+        1026
+      ],
+      "component_mode": "all",
+      "component_count": 1,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        212,
+        41,
+        281,
+        426
+      ],
+      "edge_touch": false,
+      "output_size": [
+        73,
+        412
+      ],
+      "paste_position": [
+        219,
+        50
+      ]
+    },
+    {
+      "grid": [
+        1,
+        2
+      ],
+      "source_box": [
+        1022,
+        513,
+        1533,
+        1026
+      ],
+      "component_mode": "all",
+      "component_count": 1,
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "crop_bbox": [
+        107,
+        68,
+        217,
+        428
+      ],
+      "edge_touch": false,
+      "output_size": [
+        117,
+        385
+      ],
+      "paste_position": [
+        197,
+        63
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

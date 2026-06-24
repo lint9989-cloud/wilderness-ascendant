@@ -1,0 +1,119 @@
+[gd_scene format=4 uid="uid://bth2nqjpubpdm"]
+
+[ext_resource type="Script" uid="uid://y3uanl0rgiah" path="res://scripts/world/world_generator.gd" id="1_world_generator"]
+[ext_resource type="Script" uid="uid://dbm7b4y8585sw" path="res://scripts/map/world_ground_tile_layer.gd" id="2_ground_tile_layer"]
+[ext_resource type="Script" uid="uid://dt3ymjmokkctr" path="res://scripts/world/world_camera_controller.gd" id="3_camera_controller"]
+[ext_resource type="TileSet" uid="uid://p6l81qjqj01d" path="res://art/tiles/gassland.tres" id="3_ftaqe"]
+[ext_resource type="Script" uid="uid://cetetf2ygxjv2" path="res://scripts/player/game_player.gd" id="4_game_player"]
+[ext_resource type="Script" uid="uid://vwuoxfssl66y" path="res://scripts/map/grass_decoration_layer.gd" id="5_grass_decoration"]
+[ext_resource type="Script" uid="uid://btoj7ifb1e4jo" path="res://scripts/ui/player_status_hud.gd" id="6_player_status_hud"]
+[ext_resource type="Script" uid="uid://4glw5cfx5r5t" path="res://scripts/map/world_resource_instance_layer.gd" id="7_resource_layer"]
+[ext_resource type="PackedScene" path="res://scenes/resources/tree_resource.tscn" id="8_tree_resource"]
+[ext_resource type="PackedScene" path="res://scenes/resources/stone_resource.tscn" id="9_stone_resource"]
+[ext_resource type="PackedScene" path="res://scenes/resources/grass_resource.tscn" id="10_grass_resource"]
+[ext_resource type="PackedScene" path="res://scenes/resources/food_resource.tscn" id="11_food_resource"]
+[ext_resource type="Script" path="res://scripts/world/world_time_system.gd" id="12_world_time"]
+[ext_resource type="Script" path="res://scripts/world/survival_environment_controller.gd" id="13_environment"]
+[ext_resource type="Script" path="res://scripts/world/day_night_canvas_modulate.gd" id="14_day_night_visual"]
+[ext_resource type="Script" path="res://scripts/ui/world_clock_hud.gd" id="15_world_clock_hud"]
+[ext_resource type="Script" path="res://scripts/map/world_building_layer.gd" id="16_building_layer"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/campfire.tscn" id="17_campfire_scene"]
+[ext_resource type="Script" path="res://scripts/gameplay/first_day_tutorial_controller.gd" id="18_first_day_tutorial"]
+[ext_resource type="Script" path="res://scripts/ui/first_day_guide_hud.gd" id="19_first_day_guide"]
+[ext_resource type="Script" path="res://scripts/ui/inventory_crafting_hud.gd" id="20_inventory_crafting_hud"]
+[ext_resource type="Script" path="res://scripts/ui/crafting_menu_hud.gd" id="21_crafting_menu_hud"]
+
+[node name="GameMap" type="Node2D" unique_id=1632031630]
+
+[node name="WorldTimeSystem" type="Node" parent="."]
+script = ExtResource("12_world_time")
+
+[node name="DayNightModulate" type="CanvasModulate" parent="."]
+script = ExtResource("14_day_night_visual")
+time_system_path = NodePath("../WorldTimeSystem")
+
+[node name="WorldGenerator" type="Node" parent="." unique_id=777734594]
+script = ExtResource("1_world_generator")
+
+[node name="gasslandmaplayer" type="TileMapLayer" parent="." unique_id=1550958684]
+tile_map_data = PackedByteArray("AAAvAOj/BAABAAEAAAAzAOj/BAACAAEAAAA3AOj/BAACAAEAAAA7AOj/BAACAAEAAAA/AOj/BAACAAEAAABDAOj/BAACAAEAAABHAOj/BAADAAEAAAAvAOz/BAABAAIAAAAvAPD/BAABAAIAAAAvAPT/BAABAAIAAAAvAPj/BAABAAIAAAAvAPz/BAABAAMAAAAzAPz/BAACAAMAAAA3APz/BAACAAMAAAA7APz/BAACAAMAAAA/APz/BAACAAMAAABDAPz/BAACAAMAAABHAPz/BAADAAMAAABHAPj/BAADAAIAAABHAPT/BAADAAIAAABHAPD/BAADAAIAAABHAOz/BAADAAIAAAAzAOz/BAACAAIAAAA3AOz/BAACAAIAAAA7AOz/BAACAAIAAAA/AOz/BAACAAIAAABDAOz/BAACAAIAAAAzAPD/BAACAAIAAAA3APD/BAACAAIAAAA7APD/BAACAAIAAAA/APD/BAACAAIAAABDAPD/BAACAAIAAAAzAPT/BAACAAIAAAA3APT/BAACAAIAAAA7APT/BAACAAIAAAA/APT/BAACAAIAAABDAPT/BAACAAIAAAAzAPj/BAACAAIAAAA0APj/BAACAAIAAAA0APf/BAACAAIAAAA0APb/BAACAAIAAAA4APj/BAACAAIAAAA8APj/BAACAAIAAABAAPj/BAACAAIAAABDAPj/BAACAAIAAAA=")
+tile_set = ExtResource("3_ftaqe")
+script = ExtResource("2_ground_tile_layer")
+world_generator_path = NodePath("../WorldGenerator")
+terrain_id = 1
+
+[node name="GrassDecorationLayer" type="Node2D" parent="." unique_id=200175683]
+z_index = 5
+script = ExtResource("5_grass_decoration")
+world_generator_path = NodePath("../WorldGenerator")
+ground_layer_path = NodePath("../gasslandmaplayer")
+decoration_atlas_path = "uid://lsiassndqst4"
+
+[node name="ResourceLayer" type="Node2D" parent="." unique_id=1973169836]
+z_index = 9
+script = ExtResource("7_resource_layer")
+world_generator_path = NodePath("../WorldGenerator")
+ground_layer_path = NodePath("../gasslandmaplayer")
+tree_scene = ExtResource("8_tree_resource")
+stone_scene = ExtResource("9_stone_resource")
+grass_scene = ExtResource("10_grass_resource")
+food_scene = ExtResource("11_food_resource")
+
+[node name="BuildingLayer" type="Node2D" parent="."]
+z_index = 11
+script = ExtResource("16_building_layer")
+campfire_scene = ExtResource("17_campfire_scene")
+
+[node name="GamePlayer" type="Node2D" parent="." unique_id=1189435642]
+z_index = 20
+script = ExtResource("4_game_player")
+world_generator_path = NodePath("../WorldGenerator")
+ground_layer_path = NodePath("../gasslandmaplayer")
+building_layer_path = NodePath("../BuildingLayer")
+
+[node name="SurvivalEnvironment" type="Node" parent="."]
+script = ExtResource("13_environment")
+world_generator_path = NodePath("../WorldGenerator")
+ground_layer_path = NodePath("../gasslandmaplayer")
+player_path = NodePath("../GamePlayer")
+time_system_path = NodePath("../WorldTimeSystem")
+building_layer_path = NodePath("../BuildingLayer")
+
+[node name="FirstDayTutorial" type="Node" parent="."]
+script = ExtResource("18_first_day_tutorial")
+player_path = NodePath("../GamePlayer")
+time_system_path = NodePath("../WorldTimeSystem")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=367313243]
+script = ExtResource("3_camera_controller")
+target_renderer_path = NodePath("../gasslandmaplayer")
+follow_target_path = NodePath("../GamePlayer")
+initial_zoom = 1.0
+minimum_zoom = 0.2
+
+[node name="PlayerStatusHud" type="CanvasLayer" parent="." unique_id=585966864]
+layer = 10
+script = ExtResource("6_player_status_hud")
+player_path = NodePath("../GamePlayer")
+environment_path = NodePath("../SurvivalEnvironment")
+
+[node name="WorldClockHud" type="CanvasLayer" parent="."]
+layer = 11
+script = ExtResource("15_world_clock_hud")
+time_system_path = NodePath("../WorldTimeSystem")
+
+[node name="FirstDayGuideHud" type="CanvasLayer" parent="."]
+layer = 12
+script = ExtResource("19_first_day_guide")
+tutorial_path = NodePath("../FirstDayTutorial")
+
+[node name="InventoryCraftingHud" type="CanvasLayer" parent="."]
+layer = 20
+script = ExtResource("20_inventory_crafting_hud")
+player_path = NodePath("../GamePlayer")
+
+[node name="CraftingMenuHud" type="CanvasLayer" parent="."]
+layer = 21
+script = ExtResource("21_crafting_menu_hud")
+player_path = NodePath("../GamePlayer")
+tutorial_path = NodePath("../FirstDayTutorial")

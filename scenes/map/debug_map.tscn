@@ -1,0 +1,36 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" uid="uid://y3uanl0rgiah" path="res://scripts/world/world_generator.gd" id="1_world_generator"]
+[ext_resource type="Script" uid="uid://c60xanhg26uy" path="res://scripts/world/world_debug_renderer.gd" id="2_debug_renderer"]
+[ext_resource type="Script" path="res://scripts/player/debug_player.gd" id="3_debug_player"]
+[ext_resource type="Script" path="res://scripts/world/world_camera_controller.gd" id="4_camera_controller"]
+[ext_resource type="Script" path="res://scripts/ui/map_debug_panel.gd" id="5_map_debug_panel"]
+
+[node name="DebugMap" type="Node2D"]
+
+[node name="WorldGenerator" type="Node" parent="."]
+script = ExtResource("1_world_generator")
+
+[node name="GroundLayer" type="Node2D" parent="."]
+script = ExtResource("2_debug_renderer")
+world_generator_path = NodePath("../WorldGenerator")
+debug_cell_size = 16.0
+
+[node name="DebugPlayer" type="Node2D" parent="."]
+z_index = 20
+script = ExtResource("3_debug_player")
+world_generator_path = NodePath("../WorldGenerator")
+debug_renderer_path = NodePath("../GroundLayer")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+enabled = true
+script = ExtResource("4_camera_controller")
+target_renderer_path = NodePath("../GroundLayer")
+follow_target_path = NodePath("../DebugPlayer")
+
+[node name="MapDebugPanel" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("5_map_debug_panel")
+world_generator_path = NodePath("../WorldGenerator")
+debug_renderer_path = NodePath("../GroundLayer")
+camera_path = NodePath("../Camera2D")
