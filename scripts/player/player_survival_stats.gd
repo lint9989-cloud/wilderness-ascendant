@@ -34,7 +34,22 @@ func reset_to_defaults() -> void:
 
 ## Advances hunger, resting recovery, and starvation damage for the elapsed time.
 func tick(delta: float, _is_moving: bool = false, is_resting: bool = false) -> void:
-	if delta <= 0.0:
+	if not _is_finite(delta) or delta <= 0.0 or not _has_valid_mutation_state():
+		return
+	if not _is_finite(hunger_decay_per_second):
+		return
+	if is_resting and not _is_finite(rest_dao_heart_recovery_per_second):
+		return
+
+	var projected_health: float = clampf(health, 0.0, max_health)
+	var projected_hunger: float = clampf(hunger, 0.0, max_hunger)
+	if projected_health > 0.0:
+		projected_hunger = clampf(
+			projected_hunger - hunger_decay_per_second * delta,
+			0.0,
+			max_hunger
+		)
+	if projected_health > 0.0 and projected_hunger <= 0.0 and not _is_finite(starvation_damage_per_second):
 		return
 
 	_clamp_all_stats()
@@ -51,7 +66,7 @@ func tick(delta: float, _is_moving: bool = false, is_resting: bool = false) -> v
 
 ## Applies one basic gathering action, consuming hunger only when the player is alive.
 func apply_gather_action() -> bool:
-	if not is_alive():
+	if not _has_valid_mutation_state() or not _is_finite(gather_hunger_cost) or not is_alive():
 		return false
 
 	hunger -= gather_hunger_cost
@@ -60,7 +75,9 @@ func apply_gather_action() -> bool:
 
 ## Restores hunger from a positive food value while the player is alive.
 func apply_food(food_value: float) -> void:
-	if food_value <= 0.0 or not is_alive():
+	if not _is_finite(food_value) or food_value <= 0.0:
+		return
+	if not _has_valid_mutation_state() or not is_alive():
 		return
 
 	hunger += food_value
@@ -68,7 +85,9 @@ func apply_food(food_value: float) -> void:
 
 ## Applies a signed explicit change to Dao Heart while the player is alive.
 func apply_dao_heart_change(amount: float) -> void:
-	if amount == 0.0 or not is_alive():
+	if not _is_finite(amount) or amount == 0.0:
+		return
+	if not _has_valid_mutation_state() or not is_alive():
 		return
 
 	dao_heart += amount
@@ -80,7 +99,14 @@ func apply_environment_effects(
 	dao_heart_change_per_second: float,
 	health_change_per_second: float
 ) -> void:
-	if delta <= 0.0 or not is_alive():
+	if (
+		not _is_finite(delta)
+		or not _is_finite(dao_heart_change_per_second)
+		or not _is_finite(health_change_per_second)
+		or delta <= 0.0
+	):
+		return
+	if not _has_valid_mutation_state() or not is_alive():
 		return
 
 	dao_heart += dao_heart_change_per_second * delta
@@ -111,3 +137,19 @@ func _clamp_all_stats() -> void:
 	health = clampf(health, 0.0, max_health)
 	hunger = clampf(hunger, 0.0, max_hunger)
 	dao_heart = clampf(dao_heart, 0.0, max_dao_heart)
+
+func _has_valid_mutation_state() -> bool:
+	return (
+		_is_finite(max_health)
+		and max_health >= 0.0
+		and _is_finite(max_hunger)
+		and max_hunger >= 0.0
+		and _is_finite(max_dao_heart)
+		and max_dao_heart >= 0.0
+		and _is_finite(health)
+		and _is_finite(hunger)
+		and _is_finite(dao_heart)
+	)
+
+func _is_finite(value: float) -> bool:
+	return not is_nan(value) and not is_inf(value)

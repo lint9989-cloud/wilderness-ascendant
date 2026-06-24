@@ -19,7 +19,11 @@ const STIRRING_DAO_HEART_PRESSURE_PER_SECOND: float = 0.01
 const CRAVING_DAO_HEART_PRESSURE_PER_SECOND: float = 0.04
 const UNCONTROLLED_DAO_HEART_PRESSURE_PER_SECOND: float = 0.12
 
-var _demon_intent: float = 0.0
+var _demon_intent: float = 0.0:
+	set(value):
+		if is_nan(value) or is_inf(value):
+			return
+		_demon_intent = clampf(value, 0.0, MAX_DEMON_INTENT)
 
 ## Exposes hidden demon intent for read access while rejecting external mutation.
 var demon_intent: float:
@@ -30,14 +34,14 @@ var demon_intent: float:
 
 ## Adds a positive amount of hidden demon intent within its valid range.
 func add_demon_intent(amount: float) -> void:
-	if is_nan(amount) or amount <= 0.0:
+	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
 		return
 
 	_demon_intent = clampf(_demon_intent + amount, 0.0, MAX_DEMON_INTENT)
 
 ## Reduces hidden demon intent by a positive amount within its valid range.
 func reduce_demon_intent(amount: float) -> void:
-	if is_nan(amount) or amount <= 0.0:
+	if is_nan(amount) or is_inf(amount) or amount <= 0.0:
 		return
 
 	_demon_intent = clampf(_demon_intent - amount, 0.0, MAX_DEMON_INTENT)

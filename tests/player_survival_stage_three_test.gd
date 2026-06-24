@@ -27,6 +27,18 @@ func _init() -> void:
 		quit(1)
 		return
 
+	if not _validate_nonfinite_mutations_are_atomic():
+		quit(1)
+		return
+
+	if not _validate_nonfinite_tunings_are_atomic():
+		quit(1)
+		return
+
+	if not _validate_invalid_limits_are_atomic():
+		quit(1)
+		return
+
 	if not _validate_actions():
 		quit(1)
 		return
@@ -72,12 +84,12 @@ func _validate_default_values() -> bool:
 
 func _validate_reset_to_defaults() -> bool:
 	var stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
-	stats.max_health = 25.0
-	stats.max_hunger = 30.0
-	stats.max_dao_heart = 35.0
-	stats.health = 5.0
-	stats.hunger = 10.0
-	stats.dao_heart = 15.0
+	stats.max_health = NAN
+	stats.max_hunger = INF
+	stats.max_dao_heart = -INF
+	stats.health = NAN
+	stats.hunger = INF
+	stats.dao_heart = -INF
 
 	stats.reset_to_defaults()
 	return (
@@ -149,18 +161,88 @@ func _validate_nonpositive_time_is_noop() -> bool:
 		and _expect_close("zero delta preserves dao heart", zero_delta_stats.dao_heart, 200.0)
 	):
 		return false
-
 	var negative_delta_stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
 	negative_delta_stats.health = 150.0
 	negative_delta_stats.hunger = -10.0
 	negative_delta_stats.dao_heart = 200.0
 	negative_delta_stats.tick(-1.0)
-
 	return (
 		_expect_close("negative delta preserves health", negative_delta_stats.health, 150.0)
 		and _expect_close("negative delta preserves hunger", negative_delta_stats.hunger, -10.0)
 		and _expect_close("negative delta preserves dao heart", negative_delta_stats.dao_heart, 200.0)
 	)
+
+func _validate_nonfinite_mutations_are_atomic() -> bool:
+	var nonfinite_values: Array[float] = [NAN, INF, -INF]
+	var operations: Array[String] = ["tick", "food", "dao", "environment_delta"]
+	for operation: String in operations:
+		for value: float in nonfinite_values:
+			var stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+			stats.health = 80.0
+			stats.hunger = 70.0
+			stats.dao_heart = 60.0
+			var before: Dictionary[String, float] = _capture_stats_state(stats)
+			_invoke_public_operation(stats, operation, value)
+			if not _expect_stats_state_unchanged("%s rejects %s" % [operation, value], stats, before):
+				return false
+	for rate_name: String in ["dao_rate", "health_rate"]:
+		for value: float in nonfinite_values:
+			var stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+			stats.health = 80.0
+			stats.dao_heart = 60.0
+			var before: Dictionary[String, float] = _capture_stats_state(stats)
+			if rate_name == "dao_rate":
+				stats.apply_environment_effects(1.0, value, 1.0)
+			else:
+				stats.apply_environment_effects(1.0, 1.0, value)
+			if not _expect_stats_state_unchanged("environment %s rejects %s" % [rate_name, value], stats, before):
+				return false
+	return true
+
+func _validate_nonfinite_tunings_are_atomic() -> bool:
+	var nonfinite_values: Array[float] = [NAN, INF, -INF]
+	for value: float in nonfinite_values:
+		for tuning_name: String in ["hunger_decay_per_second", "rest_dao_heart_recovery_per_second"]:
+			var stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+			stats.set(tuning_name, value)
+			var before: Dictionary[String, float] = _capture_stats_state(stats)
+			stats.tick(1.0, false, tuning_name == "rest_dao_heart_recovery_per_second")
+			if not _expect_stats_state_unchanged("tick rejects %s=%s" % [tuning_name, value], stats, before):
+				return false
+		var starving_stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+		starving_stats.hunger = 0.0
+		starving_stats.starvation_damage_per_second = value
+		var starving_before: Dictionary[String, float] = _capture_stats_state(starving_stats)
+		starving_stats.tick(1.0)
+		if not _expect_stats_state_unchanged("starvation rejects %s" % value, starving_stats, starving_before):
+			return false
+		var gather_stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+		gather_stats.gather_hunger_cost = value
+		var gather_before: Dictionary[String, float] = _capture_stats_state(gather_stats)
+		if not _expect_true("gather rejects nonfinite cost %s" % value, not gather_stats.apply_gather_action()):
+			return false
+		if not _expect_stats_state_unchanged("gather cost %s is atomic" % value, gather_stats, gather_before):
+			return false
+	return true
+
+func _validate_invalid_limits_are_atomic() -> bool:
+	var invalid_limits: Array[float] = [NAN, INF, -INF, -1.0]
+	var operations: Array[String] = ["tick", "food", "dao", "environment", "gather"]
+	for limit_name: String in ["max_health", "max_hunger", "max_dao_heart"]:
+		for limit_value: float in invalid_limits:
+			for operation: String in operations:
+				var stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
+				stats.health = 80.0
+				stats.hunger = 70.0
+				stats.dao_heart = 60.0
+				stats.set(limit_name, limit_value)
+				var before: Dictionary[String, float] = _capture_stats_state(stats)
+				var succeeded: bool = _invoke_public_operation(stats, operation)
+				if operation == "gather" and not _expect_true("gather rejects invalid %s=%s" % [limit_name, limit_value], not succeeded):
+					return false
+				if not _expect_stats_state_unchanged("%s rejects %s=%s" % [operation, limit_name, limit_value], stats, before):
+					return false
+	return true
 
 func _validate_actions() -> bool:
 	var stats: PlayerSurvivalStats = PlayerSurvivalStatsScript.new()
@@ -168,26 +250,19 @@ func _validate_actions() -> bool:
 	stats.dao_heart = 80.0
 	var hunger_before: float = stats.hunger
 	var dao_heart_before: float = stats.dao_heart
-
 	if not _expect_true("gather action succeeds while alive", stats.apply_gather_action()):
 		return false
-
 	if not _expect_true("gather costs hunger", stats.hunger < hunger_before):
 		return false
-
 	if not _expect_close("gather does not cost dao heart", stats.dao_heart, dao_heart_before):
 		return false
-
 	stats.apply_dao_heart_change(-15.0)
 	if not _expect_close("explicit change affects dao heart", stats.dao_heart, dao_heart_before - 15.0):
 		return false
-
 	stats.hunger = 25.0
 	stats.apply_food(20.0)
-
 	if not _expect_close("food restores hunger", stats.hunger, 45.0):
 		return false
-
 	stats.apply_food(1000.0)
 	return _expect_close("food clamps hunger", stats.hunger, stats.max_hunger)
 
@@ -196,18 +271,15 @@ func _validate_environment_effects() -> bool:
 	stats.dao_heart = 50.0
 	stats.health = 80.0
 	stats.apply_environment_effects(2.0, -3.0, 4.0)
-
 	if not _expect_close("negative environment rate lowers dao heart", stats.dao_heart, 44.0):
 		return false
 	if not _expect_close("positive environment rate raises health", stats.health, 88.0):
 		return false
-
 	stats.apply_environment_effects(1.0, 2.0, -5.0)
 	if not _expect_close("positive environment rate raises dao heart", stats.dao_heart, 46.0):
 		return false
 	if not _expect_close("negative environment rate lowers health", stats.health, 83.0):
 		return false
-
 	stats.apply_environment_effects(0.0, 100.0, 100.0)
 	stats.apply_environment_effects(-2.0, 100.0, 100.0)
 	return (
@@ -284,6 +356,32 @@ func _validate_game_player_connection() -> bool:
 	var is_food_applied := stats.hunger > 20.0
 	player.free()
 	return _expect_true("game player eat restores hunger", is_food_applied)
+
+func _invoke_public_operation(stats: PlayerSurvivalStats, operation: String, value: float = 1.0) -> bool:
+	match operation:
+		"tick":
+			stats.tick(value)
+		"food":
+			stats.apply_food(value)
+		"dao":
+			stats.apply_dao_heart_change(value)
+		"environment_delta":
+			stats.apply_environment_effects(value, 1.0, 1.0)
+		"environment":
+			stats.apply_environment_effects(1.0, -1.0, -1.0)
+		"gather":
+			return stats.apply_gather_action()
+	return true
+
+func _capture_stats_state(stats: PlayerSurvivalStats) -> Dictionary[String, float]:
+	return {"health": stats.health, "hunger": stats.hunger, "dao_heart": stats.dao_heart}
+
+func _expect_stats_state_unchanged(label: String, stats: PlayerSurvivalStats, before: Dictionary[String, float]) -> bool:
+	return (
+		_expect_close("%s health" % label, stats.health, before["health"])
+		and _expect_close("%s hunger" % label, stats.hunger, before["hunger"])
+		and _expect_close("%s dao heart" % label, stats.dao_heart, before["dao_heart"])
+	)
 
 func _expect_true(label: String, condition: bool) -> bool:
 	if condition:

@@ -21,6 +21,10 @@ func _init() -> void:
 		quit(1)
 		return
 
+	if not _validate_backing_intent_invariant():
+		quit(1)
+		return
+
 	if not _validate_tier_boundaries():
 		quit(1)
 		return
@@ -105,49 +109,72 @@ func _validate_nonfinite_intent_changes() -> bool:
 		return false
 
 	state.add_demon_intent(INF)
-	if not _expect_close("positive infinity add clamps to maximum", state.demon_intent, 100.0):
+	if not _expect_close("positive infinity add is ignored", state.demon_intent, 40.0):
 		return false
 	if not _expect_finite("positive infinity add stores a finite value", state.demon_intent):
 		return false
 	if not _expect_equal(
 		"positive infinity add produces valid tier",
 		state.get_tier(),
-		PlayerDemonStateScript.Tier.UNCONTROLLED
+		PlayerDemonStateScript.Tier.STIRRING
 	):
 		return false
 
 	var maximum_snapshot: Dictionary = state.get_snapshot()
 	if not (
-		_expect_close("maximum snapshot intent stays valid", maximum_snapshot["demon_intent"] as float, 100.0)
+		_expect_close("infinite-add snapshot intent stays valid", maximum_snapshot["demon_intent"] as float, 40.0)
 		and _expect_equal(
-			"maximum snapshot tier stays valid",
+			"infinite-add snapshot tier stays valid",
 			maximum_snapshot["tier"] as int,
-			PlayerDemonStateScript.Tier.UNCONTROLLED
+			PlayerDemonStateScript.Tier.STIRRING
 		)
 	):
 		return false
 
 	state.reduce_demon_intent(INF)
-	if not _expect_close("positive infinity reduction clamps to zero", state.demon_intent, 0.0):
+	if not _expect_close("positive infinity reduction is ignored", state.demon_intent, 40.0):
 		return false
 	if not _expect_finite("positive infinity reduction stores a finite value", state.demon_intent):
 		return false
 	if not _expect_equal(
 		"positive infinity reduction produces valid tier",
 		state.get_tier(),
-		PlayerDemonStateScript.Tier.DORMANT
+		PlayerDemonStateScript.Tier.STIRRING
 	):
 		return false
 
 	var zero_snapshot: Dictionary = state.get_snapshot()
 	return (
-		_expect_close("zero snapshot intent stays valid", zero_snapshot["demon_intent"] as float, 0.0)
+		_expect_close("infinite-reduction snapshot intent stays valid", zero_snapshot["demon_intent"] as float, 40.0)
 		and _expect_equal(
-			"zero snapshot tier stays valid",
+			"infinite-reduction snapshot tier stays valid",
 			zero_snapshot["tier"] as int,
-			PlayerDemonStateScript.Tier.DORMANT
+			PlayerDemonStateScript.Tier.STIRRING
 		)
 	)
+
+func _validate_backing_intent_invariant() -> bool:
+	var cases: Array[Dictionary] = [
+		{"value": NAN, "expected": 0.0, "tier": PlayerDemonStateScript.Tier.DORMANT},
+		{"value": INF, "expected": 0.0, "tier": PlayerDemonStateScript.Tier.DORMANT},
+		{"value": -INF, "expected": 0.0, "tier": PlayerDemonStateScript.Tier.DORMANT},
+		{"value": -20.0, "expected": 0.0, "tier": PlayerDemonStateScript.Tier.DORMANT},
+		{"value": 120.0, "expected": 100.0, "tier": PlayerDemonStateScript.Tier.UNCONTROLLED},
+	]
+	for case: Dictionary in cases:
+		var state := PlayerDemonStateScript.new()
+		state._demon_intent = case["value"] as float
+		var snapshot: Dictionary[String, Variant] = state.get_snapshot()
+		if not (
+			_expect_finite("backing write stores finite intent", state.demon_intent)
+			and _expect_true("backing write stores in-range intent", state.demon_intent >= 0.0 and state.demon_intent <= 100.0)
+			and _expect_close("backing write clamps or rejects intent", state.demon_intent, case["expected"] as float)
+			and _expect_equal("backing write produces valid tier", state.get_tier(), case["tier"] as int)
+			and _expect_finite("backing snapshot intent is finite", snapshot["demon_intent"] as float)
+			and _expect_close("backing snapshot intent is in range", snapshot["demon_intent"] as float, case["expected"] as float)
+		):
+			return false
+	return true
 
 func _validate_tier_boundaries() -> bool:
 	var cases: Array[Dictionary] = [
