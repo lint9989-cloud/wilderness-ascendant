@@ -14,13 +14,11 @@ var _region_label: Label
 var _pressure_label: Label
 var _health_label: Label
 var _hunger_label: Label
-var _mind_label: Label
-var _spirit_label: Label
+var _dao_heart_label: Label
 var _message_label: Label
 var _health_bar: ProgressBar
 var _hunger_bar: ProgressBar
-var _mind_bar: ProgressBar
-var _spirit_bar: ProgressBar
+var _dao_heart_bar: ProgressBar
 
 func _ready() -> void:
 	_player = get_node_or_null(player_path)
@@ -70,27 +68,30 @@ func _build_hud() -> void:
 
 	_health_label = Label.new()
 	_health_bar = _create_status_bar(Color(0.82, 0.18, 0.16))
-	_add_status_row(layout, "生命", _health_label, _health_bar)
+	_add_status_row(layout, &"HealthRow", "生命", _health_label, _health_bar)
 
 	_hunger_label = Label.new()
 	_hunger_bar = _create_status_bar(Color(0.86, 0.55, 0.18))
-	_add_status_row(layout, "饥饿", _hunger_label, _hunger_bar)
+	_add_status_row(layout, &"HungerRow", "饥饿", _hunger_label, _hunger_bar)
 
-	_mind_label = Label.new()
-	_mind_bar = _create_status_bar(Color(0.40, 0.62, 0.92))
-	_add_status_row(layout, "心神", _mind_label, _mind_bar)
-
-	_spirit_label = Label.new()
-	_spirit_bar = _create_status_bar(Color(0.48, 0.86, 0.82))
-	_add_status_row(layout, "灵力", _spirit_label, _spirit_bar)
+	_dao_heart_label = Label.new()
+	_dao_heart_bar = _create_status_bar(Color(0.40, 0.62, 0.92))
+	_add_status_row(layout, &"DaoHeartRow", "道心", _dao_heart_label, _dao_heart_bar)
 
 	_message_label = Label.new()
 	_message_label.add_theme_font_size_override("font_size", 12)
 	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(_message_label)
 
-func _add_status_row(layout: VBoxContainer, stat_name: String, value_label: Label, progress_bar: ProgressBar) -> void:
+func _add_status_row(
+	layout: VBoxContainer,
+	row_name: StringName,
+	stat_name: String,
+	value_label: Label,
+	progress_bar: ProgressBar
+) -> void:
 	var row := VBoxContainer.new()
+	row.name = row_name
 	row.add_theme_constant_override("separation", 3)
 	layout.add_child(row)
 
@@ -141,14 +142,12 @@ func _update_survival_stats() -> void:
 	if stats == null:
 		_set_survival_stat(_health_label, _health_bar, "生命", 0.0, 100.0)
 		_set_survival_stat(_hunger_label, _hunger_bar, "饥饿", 0.0, 100.0)
-		_set_survival_stat(_mind_label, _mind_bar, "心神", 0.0, 100.0)
-		_set_survival_stat(_spirit_label, _spirit_bar, "灵力", 0.0, 100.0)
+		_set_survival_stat(_dao_heart_label, _dao_heart_bar, "道心", 0.0, 100.0)
 		return
 
 	_set_survival_stat(_health_label, _health_bar, "生命", stats.health, stats.max_health)
 	_set_survival_stat(_hunger_label, _hunger_bar, "饥饿", stats.hunger, stats.max_hunger)
-	_set_survival_stat(_mind_label, _mind_bar, "心神", stats.mind, stats.max_mind)
-	_set_survival_stat(_spirit_label, _spirit_bar, "灵力", stats.spirit, stats.max_spirit)
+	_set_survival_stat(_dao_heart_label, _dao_heart_bar, "道心", stats.dao_heart, stats.max_dao_heart)
 
 func _update_interaction_info() -> void:
 	if _message_label == null:
@@ -168,17 +167,15 @@ func _update_environment_info() -> void:
 	var snapshot := _environment.get_status_snapshot()
 	var biome_name := str(snapshot.get("biome_name", "未知"))
 	var danger_level := int(snapshot.get("danger_level", 0))
-	var mind_drain := float(snapshot.get("mind_drain_per_second", 0.0))
+	var dao_heart_drain := float(snapshot.get("dao_heart_drain_per_second", 0.0))
 	var health_damage := float(snapshot.get("health_damage_per_second", 0.0))
-	var spirit_gain := float(snapshot.get("spirit_gain_per_second", 0.0))
 	var campfire_protected := bool(snapshot.get("campfire_protected", false))
 	var protection_text := "  火堆庇护" if campfire_protected else ""
 
 	_region_label.text = "区域：%s  危险等级：%d" % [biome_name, danger_level]
-	_pressure_label.text = "心神 -%.2f/s  生命 -%.2f/s  灵力 +%.2f/s%s" % [
-		mind_drain,
+	_pressure_label.text = "道心 -%.2f/s  生命 -%.2f/s%s" % [
+		dao_heart_drain,
 		health_damage,
-		spirit_gain,
 		protection_text,
 	]
 
