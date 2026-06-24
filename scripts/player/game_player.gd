@@ -18,6 +18,7 @@ signal food_consumed(food_value: float)
 var survival_stats: PlayerSurvivalStats = PlayerSurvivalStats.new()
 var inventory: PlayerInventory = PlayerInventory.new()
 var crafting_system: PlayerCraftingSystem = PlayerCraftingSystem.new()
+var _demon_state: PlayerDemonState = PlayerDemonState.new()
 
 var _map_data: WorldMapData
 var _ground_layer: WorldGroundTileLayer
@@ -54,6 +55,18 @@ func get_follow_position() -> Vector2:
 ## Returns the player's current survival stat container.
 func get_survival_stats() -> PlayerSurvivalStats:
 	return survival_stats
+
+## Returns this player's hidden demon-state container.
+func get_demon_state() -> PlayerDemonState:
+	return _demon_state
+
+## Records a finite positive human refinement gain in the player's linked states.
+func record_human_refinement(demon_intent_gain: float) -> void:
+	if demon_intent_gain <= 0.0 or is_nan(demon_intent_gain) or is_inf(demon_intent_gain):
+		return
+
+	_demon_state.add_demon_intent(demon_intent_gain)
+	survival_stats.apply_dao_heart_change(-demon_intent_gain * 0.5)
 
 ## Returns the player's inventory data.
 func get_inventory() -> PlayerInventory:

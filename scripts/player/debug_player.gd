@@ -6,6 +6,7 @@ extends Node2D
 @export var move_speed: float = 120.0
 
 var survival_stats: PlayerSurvivalStats = PlayerSurvivalStats.new()
+var _demon_state: PlayerDemonState = PlayerDemonState.new()
 
 var _map_data: WorldMapData
 var _debug_renderer: WorldDebugRenderer
@@ -35,6 +36,18 @@ func get_follow_position() -> Vector2:
 ## Returns the player's current survival stat container.
 func get_survival_stats() -> PlayerSurvivalStats:
 	return survival_stats
+
+## Returns this debug player's hidden demon-state container.
+func get_demon_state() -> PlayerDemonState:
+	return _demon_state
+
+## Records a finite positive human refinement gain in this debug player's linked states.
+func record_human_refinement(demon_intent_gain: float) -> void:
+	if demon_intent_gain <= 0.0 or is_nan(demon_intent_gain) or is_inf(demon_intent_gain):
+		return
+
+	_demon_state.add_demon_intent(demon_intent_gain)
+	survival_stats.apply_dao_heart_change(-demon_intent_gain * 0.5)
 
 ## Applies one debug gather action to the survival stats.
 func debug_gather() -> bool:
