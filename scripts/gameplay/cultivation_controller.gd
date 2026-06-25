@@ -5,6 +5,7 @@ const PlayerCultivationStateScript := preload("res://scripts/player/player_culti
 
 @export var player_path: NodePath
 @export var role_route: PlayerCultivationState.RoleRoute = PlayerCultivationState.RoleRoute.GATE_DISCIPLE
+@export var active_technique: PlayerCultivationState.Technique = PlayerCultivationState.Technique.BASIC_BREATHING
 @export_range(1.0, 120.0, 1.0) var practice_seconds_per_input_second: float = 12.0
 
 var _player: Node
@@ -13,6 +14,7 @@ var _cultivation_state: PlayerCultivationState = PlayerCultivationStateScript.ne
 func _ready() -> void:
 	_player = get_node_or_null(player_path)
 	_cultivation_state.set_role_route(role_route)
+	_cultivation_state.set_active_technique(active_technique)
 
 func _process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_T):

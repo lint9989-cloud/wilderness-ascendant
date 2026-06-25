@@ -213,11 +213,14 @@ func _validate_settlement_queue_and_companion_work() -> bool:
 func _validate_cultivation_routes() -> bool:
 	var state: PlayerCultivationState = PlayerCultivationStateScript.new()
 	state.set_role_route(PlayerCultivationState.RoleRoute.FOX_DEMON)
+	state.set_active_technique(PlayerCultivationState.Technique.MOON_CHARM_ART)
 	state.practice(500.0, 100.0)
 	state.practice(500.0, 100.0)
 	var progressed := (
 		_expect_true("cultivation gains progress", state.get_total_progress() > 0.0)
 		and _expect_true("fox route is retained", state.get_role_route() == PlayerCultivationState.RoleRoute.FOX_DEMON)
+		and _expect_true("active technique is retained", state.get_active_technique() == PlayerCultivationState.Technique.MOON_CHARM_ART)
+		and _expect_true("cultivation snapshot names technique", str(state.get_snapshot()["technique_name"]) == "月影魅术")
 	)
 	state.set_realm(PlayerCultivationState.Realm.GOLDEN_CORE)
 	var bigu_passed := _expect_true("golden core unlocks bigu pill", state.has_unlocked_bigu_pill())

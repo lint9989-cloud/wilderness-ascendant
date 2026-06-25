@@ -15,6 +15,13 @@ enum RoleRoute {
 	WANDERING_MEDIC,
 }
 
+enum Technique {
+	BASIC_BREATHING,
+	SWORD_BODY_TEMPERING,
+	MOON_CHARM_ART,
+	HERBAL_STILLNESS,
+}
+
 const QI_CONDENSATION_THRESHOLD: float = 100.0
 const FOUNDATION_THRESHOLD: float = 260.0
 const GOLDEN_CORE_THRESHOLD: float = 520.0
@@ -22,6 +29,7 @@ const NASCENT_SOUL_THRESHOLD: float = 900.0
 
 var _realm: Realm = Realm.MORTAL
 var _role_route: RoleRoute = RoleRoute.GATE_DISCIPLE
+var _active_technique: Technique = Technique.BASIC_BREATHING
 var _total_progress: float = 0.0
 
 ## Sets the current role route that shapes cultivation speed and future builds.
@@ -31,6 +39,14 @@ func set_role_route(route: RoleRoute) -> void:
 ## Returns the selected role route.
 func get_role_route() -> RoleRoute:
 	return _role_route
+
+## Sets the active cultivation technique used during practice.
+func set_active_technique(technique: Technique) -> void:
+	_active_technique = technique
+
+## Returns the active cultivation technique.
+func get_active_technique() -> Technique:
+	return _active_technique
 
 ## Sets the realm directly for loading, tests, or debug setup.
 func set_realm(realm: Realm) -> void:
@@ -49,7 +65,7 @@ func practice(seconds: float, dao_heart_value: float) -> void:
 		return
 
 	var dao_factor := clampf(dao_heart_value / 100.0, 0.15, 1.25)
-	_total_progress += seconds * _get_route_rate() * dao_factor
+	_total_progress += seconds * _get_route_rate() * _get_technique_rate() * dao_factor
 	_update_realm_from_progress()
 
 ## Returns total accumulated cultivation progress.
@@ -67,6 +83,8 @@ func get_snapshot() -> Dictionary[String, Variant]:
 		"realm_name": get_realm_display_name(_realm),
 		"role_route": _role_route,
 		"role_name": get_role_route_display_name(_role_route),
+		"active_technique": _active_technique,
+		"technique_name": get_technique_display_name(_active_technique),
 		"total_progress": _total_progress,
 		"bigu_pill_unlocked": has_unlocked_bigu_pill(),
 	}
@@ -99,6 +117,20 @@ static func get_role_route_display_name(route: RoleRoute) -> String:
 		_:
 			return "未知"
 
+## Returns a player-facing technique name.
+static func get_technique_display_name(technique: Technique) -> String:
+	match technique:
+		Technique.BASIC_BREATHING:
+			return "吐纳诀"
+		Technique.SWORD_BODY_TEMPERING:
+			return "剑体淬炼"
+		Technique.MOON_CHARM_ART:
+			return "月影魅术"
+		Technique.HERBAL_STILLNESS:
+			return "草木静心法"
+		_:
+			return "未知功法"
+
 func _get_route_rate() -> float:
 	match _role_route:
 		RoleRoute.GATE_DISCIPLE:
@@ -107,6 +139,19 @@ func _get_route_rate() -> float:
 			return 1.18
 		RoleRoute.WANDERING_MEDIC:
 			return 0.92
+		_:
+			return 1.0
+
+func _get_technique_rate() -> float:
+	match _active_technique:
+		Technique.BASIC_BREATHING:
+			return 1.0
+		Technique.SWORD_BODY_TEMPERING:
+			return 1.12
+		Technique.MOON_CHARM_ART:
+			return 1.20
+		Technique.HERBAL_STILLNESS:
+			return 0.9
 		_:
 			return 1.0
 

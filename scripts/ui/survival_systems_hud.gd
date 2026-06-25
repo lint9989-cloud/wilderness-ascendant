@@ -78,8 +78,9 @@ func _refresh_text() -> void:
 	var cultivation_text := "修炼: -"
 	if _cultivation != null:
 		var cultivation_snapshot := _cultivation.get_status_snapshot()
-		cultivation_text = "修炼:%s/%s  辟谷:%s" % [
+		cultivation_text = "修炼:%s/%s/%s  辟谷:%s" % [
 			str(cultivation_snapshot["role_name"]),
+			str(cultivation_snapshot["technique_name"]),
 			str(cultivation_snapshot["realm_name"]),
 			"已解锁" if bool(cultivation_snapshot["bigu_pill_unlocked"]) else "未解锁",
 		]
