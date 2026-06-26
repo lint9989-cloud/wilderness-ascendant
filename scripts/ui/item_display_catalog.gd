@@ -18,6 +18,12 @@ static func get_inventory_item_ids() -> Array[String]:
 		PlayerCraftingSystem.CAMPFIRE,
 		PlayerCraftingSystem.STRAW_MAT,
 		PlayerCraftingSystem.SIMPLE_CHEST,
+		PlayerCraftingSystem.MINOR_HEALING_PILL,
+		PlayerCraftingSystem.DAO_HEART_PILL,
+		PlayerCraftingSystem.BIGU_PILL,
+		PlayerCraftingSystem.IRON_AXE,
+		PlayerCraftingSystem.IRON_PICKAXE,
+		PlayerCraftingSystem.SWORD_BLANK,
 	]
 
 ## Returns the eight items kept visible on the bottom quick bar.
@@ -52,6 +58,18 @@ static func get_item_color(item_id: String) -> Color:
 			return Color(0.78, 0.68, 0.30)
 		PlayerCraftingSystem.SIMPLE_CHEST:
 			return Color(0.45, 0.25, 0.12)
+		PlayerCraftingSystem.MINOR_HEALING_PILL:
+			return Color(0.86, 0.22, 0.22)
+		PlayerCraftingSystem.DAO_HEART_PILL:
+			return Color(0.42, 0.62, 0.95)
+		PlayerCraftingSystem.BIGU_PILL:
+			return Color(0.82, 0.72, 0.30)
+		PlayerCraftingSystem.IRON_AXE:
+			return Color(0.62, 0.58, 0.52)
+		PlayerCraftingSystem.IRON_PICKAXE:
+			return Color(0.50, 0.56, 0.62)
+		PlayerCraftingSystem.SWORD_BLANK:
+			return Color(0.66, 0.68, 0.76)
 		_:
 			return Color(0.60, 0.62, 0.62)
 

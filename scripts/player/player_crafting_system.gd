@@ -6,6 +6,12 @@ const STONE_PICKAXE: String = "stone_pickaxe"
 const CAMPFIRE: String = "campfire"
 const STRAW_MAT: String = "straw_mat"
 const SIMPLE_CHEST: String = "simple_chest"
+const MINOR_HEALING_PILL: String = "minor_healing_pill"
+const DAO_HEART_PILL: String = "dao_heart_pill"
+const BIGU_PILL: String = "bigu_pill"
+const IRON_AXE: String = "iron_axe"
+const IRON_PICKAXE: String = "iron_pickaxe"
+const SWORD_BLANK: String = "sword_blank"
 
 const RECIPES: Dictionary = {
 	STONE_AXE: {
@@ -57,6 +63,18 @@ static func get_display_name(item_id: String) -> String:
 			return "草席"
 		SIMPLE_CHEST:
 			return "简易储物箱"
+		MINOR_HEALING_PILL:
+			return "小还丹"
+		DAO_HEART_PILL:
+			return "定心丹"
+		BIGU_PILL:
+			return "辟谷丹"
+		IRON_AXE:
+			return "铁斧"
+		IRON_PICKAXE:
+			return "铁镐"
+		SWORD_BLANK:
+			return "剑坯"
 		_:
 			return "未知物品"
 
