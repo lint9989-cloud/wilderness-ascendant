@@ -10,6 +10,8 @@ const GENERIC_BUILDING_SCENE := preload("res://scenes/buildings/generic_building
 
 func _init() -> void:
 	var passed := _validate_construction_flow()
+	passed = _validate_player_live_construction_path() and passed
+	passed = _validate_legacy_campfire_uses_construction_controller() and passed
 	if passed:
 		print("Building construction flow test passed.")
 		quit(0)
@@ -63,6 +65,100 @@ func _validate_construction_flow() -> bool:
 		and _expect_true("alchemy failure reason is realm lock", alchemy_error == "realm_locked")
 		and _expect_true("missing building id fails", not missing_building_ok)
 		and _expect_true("missing building reason is unknown id", missing_building_error == "unknown_building")
+	)
+
+	host.free()
+	return passed
+
+func _validate_player_live_construction_path() -> bool:
+	var host := Node2D.new()
+	get_root().add_child(host)
+
+	var map_data := _generate_map()
+	var generator := WorldGenerator.new()
+	generator.name = "WorldGenerator"
+	generator.auto_generate_on_ready = false
+	generator.last_map_data = map_data
+	host.add_child(generator)
+	var player := GamePlayerScript.new()
+	player.name = "GamePlayer"
+	player.world_generator_path = NodePath("../WorldGenerator")
+	player.construction_controller_path = NodePath("../BuildingConstructionController")
+
+	var building_layer := WorldBuildingLayerScript.new()
+	building_layer.name = "BuildingLayer"
+	building_layer.campfire_scene = CAMPFIRE_SCENE
+	building_layer.generic_building_scene = GENERIC_BUILDING_SCENE
+
+	var controller := BuildingConstructionControllerScript.new()
+	controller.name = "BuildingConstructionController"
+
+	host.add_child(building_layer)
+	host.add_child(player)
+	host.add_child(controller)
+	controller.setup_for_tests(player, building_layer, map_data)
+	player._ready()
+
+	var inventory := player.get_inventory()
+	inventory.add_item(MaterialCatalogScript.WOOD, 3)
+	inventory.add_item(MaterialCatalogScript.STONE, 1)
+	inventory.add_item(MaterialCatalogScript.GRASS, 2)
+	player.global_position = map_data.cell_to_world_center(map_data.spawn_cell)
+
+	var built: bool = player.build_catalog_building(BuildingCatalogScript.CAMPFIRE)
+	var spawn_cell := map_data.get_cell(map_data.spawn_cell)
+	var passed := (
+		_expect_true("player live construction path builds campfire", built)
+		and _expect_true("player construction uses building layer", building_layer.count_campfires() == 1)
+		and _expect_true("player construction reserves logic map", spawn_cell.has_structure)
+	)
+
+	host.free()
+	return passed
+
+func _validate_legacy_campfire_uses_construction_controller() -> bool:
+	var host := Node2D.new()
+	get_root().add_child(host)
+
+	var map_data := _generate_map()
+	var generator := WorldGenerator.new()
+	generator.name = "WorldGenerator"
+	generator.auto_generate_on_ready = false
+	generator.last_map_data = map_data
+	host.add_child(generator)
+	var player := GamePlayerScript.new()
+	player.name = "GamePlayer"
+	player.world_generator_path = NodePath("../WorldGenerator")
+	player.construction_controller_path = NodePath("../BuildingConstructionController")
+
+	var building_layer := WorldBuildingLayerScript.new()
+	building_layer.name = "BuildingLayer"
+	building_layer.campfire_scene = CAMPFIRE_SCENE
+	building_layer.generic_building_scene = GENERIC_BUILDING_SCENE
+
+	var controller := BuildingConstructionControllerScript.new()
+	controller.name = "BuildingConstructionController"
+
+	host.add_child(building_layer)
+	host.add_child(player)
+	host.add_child(controller)
+	controller.setup_for_tests(player, building_layer, map_data)
+	player._ready()
+	player.global_position = map_data.cell_to_world_center(map_data.spawn_cell)
+
+	var inventory := player.get_inventory()
+	inventory.add_item(PlayerCraftingSystem.CAMPFIRE, 1)
+	var placed := player.place_campfire()
+	var spawn_cell := map_data.get_cell(map_data.spawn_cell)
+	inventory.add_item(PlayerCraftingSystem.CAMPFIRE, 1)
+	var duplicate_placed := player.place_campfire()
+
+	var passed := (
+		_expect_true("legacy campfire item places through controller", placed)
+		and _expect_true("legacy campfire reserves logic map", spawn_cell.has_structure)
+		and _expect_true("legacy duplicate campfire is rejected", not duplicate_placed)
+		and _expect_true("legacy duplicate campfire refunds item", inventory.get_count(PlayerCraftingSystem.CAMPFIRE) == 1)
+		and _expect_true("legacy duplicate does not add visible fire", building_layer.count_campfires() == 1)
 	)
 
 	host.free()

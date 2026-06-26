@@ -75,6 +75,44 @@ func try_build_at_cell(building_id: String, cell_position: Vector2i) -> bool:
 	_map_data.mark_structure_footprint(cell_position, definition.get("footprint"))
 	return true
 
+## Attempts to build at a rendered scene position by resolving it to a logical map cell.
+func try_build_at_scene_position(building_id: String, scene_position: Vector2) -> bool:
+	if _map_data == null:
+		_last_error = "missing_map"
+		return false
+
+	return try_build_at_cell(building_id, _scene_position_to_cell(scene_position))
+
+## Attempts to place an already-crafted building item while still validating and reserving map data.
+func try_place_existing_at_scene_position(building_id: String, scene_position: Vector2) -> bool:
+	_last_error = ""
+
+	var definition: RefCounted = BuildingCatalogScript.get_building(building_id)
+	if definition == null:
+		_last_error = "unknown_building"
+		return false
+
+	if not _is_unlocked(definition):
+		_last_error = "realm_locked"
+		return false
+
+	if _map_data == null:
+		_last_error = "missing_map"
+		return false
+
+	var cell_position := _scene_position_to_cell(scene_position)
+	if not _validator.can_place_building(_map_data, building_id, cell_position):
+		_last_error = "invalid_placement"
+		return false
+
+	var placed := _place_building(building_id, cell_position)
+	if placed == null:
+		_last_error = "placement_failed"
+		return false
+
+	_map_data.mark_structure_footprint(cell_position, definition.get("footprint"))
+	return true
+
 ## Returns the most recent construction failure reason as a compact debug string.
 func get_last_error() -> String:
 	return _last_error
@@ -109,6 +147,20 @@ func _get_scene_position(cell_position: Vector2i) -> Vector2:
 		return _ground_layer.world_to_map_position(world_position)
 
 	return world_position
+
+func _scene_position_to_cell(scene_position: Vector2) -> Vector2i:
+	if _ground_layer != null:
+		var render_cell_size := maxf(_ground_layer.render_cell_size, 1.0)
+		return Vector2i(
+			int(floor(scene_position.x / render_cell_size)),
+			int(floor(scene_position.y / render_cell_size))
+		)
+
+	var cell_size := maxf(float(_map_data.cell_size), 1.0)
+	return Vector2i(
+		int(floor(scene_position.x / cell_size)),
+		int(floor(scene_position.y / cell_size))
+	)
 
 func _refund_materials(inventory: PlayerInventory, recipe: Dictionary) -> void:
 	for material_id in recipe.keys():

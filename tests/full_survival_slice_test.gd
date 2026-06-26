@@ -273,6 +273,8 @@ func _validate_poi_road_layer_and_scene_integration() -> bool:
 	var scene_building_layer := game_map.get_node_or_null("BuildingLayer") as WorldBuildingLayerScript
 	var scene_construction_controller := game_map.get_node_or_null("BuildingConstructionController")
 	var scene_building_menu := game_map.get_node_or_null("BuildingMenuHud")
+	var scene_player := game_map.get_node_or_null("GamePlayer")
+	var scene_settlement := game_map.get_node_or_null("SettlementController")
 	var scene_passed := (
 		_expect_true("game map has ghost threat controller", game_map.get_node_or_null("GhostNightThreat") != null)
 		and _expect_true("game map has human encounter director", game_map.get_node_or_null("HumanEncounterDirector") != null)
@@ -284,6 +286,9 @@ func _validate_poi_road_layer_and_scene_integration() -> bool:
 		and _expect_true("game map building layer has generic building scene", scene_building_layer != null and scene_building_layer.generic_building_scene != null)
 		and _expect_true("construction controller targets player", scene_construction_controller != null and scene_construction_controller.get("player_path") == NodePath("../GamePlayer"))
 		and _expect_true("construction controller targets building layer", scene_construction_controller != null and scene_construction_controller.get("building_layer_path") == NodePath("../BuildingLayer"))
+		and _expect_true("game player targets construction controller", scene_player != null and scene_player.get("construction_controller_path") == NodePath("../BuildingConstructionController"))
+		and _expect_true("settlement targets world generator", scene_settlement != null and scene_settlement.get("world_generator_path") == NodePath("../WorldGenerator"))
+		and _expect_true("settlement targets ground layer", scene_settlement != null and scene_settlement.get("ground_layer_path") == NodePath("../gasslandmaplayer"))
 		and _expect_true("building menu targets construction controller", scene_building_menu != null and scene_building_menu.get("construction_controller_path") == NodePath("../BuildingConstructionController"))
 		and _expect_true("building menu targets cultivation controller", scene_building_menu != null and scene_building_menu.get("cultivation_controller_path") == NodePath("../CultivationController"))
 		and _expect_true("game map has survival systems HUD", game_map.get_node_or_null("SurvivalSystemsHud") != null)

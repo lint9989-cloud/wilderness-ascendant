@@ -4,23 +4,35 @@ extends Node2D
 const CompanionWorkerScript := preload("res://scripts/gameplay/companion_worker.gd")
 const SettlementWorkOrderScript := preload("res://scripts/gameplay/settlement_work_order.gd")
 const BuildingCatalogScript := preload("res://scripts/buildings/building_catalog.gd")
+const BuildingPlacementValidatorScript := preload("res://scripts/buildings/building_placement_validator.gd")
 
 @export var player_path: NodePath
 @export var building_layer_path: NodePath
+@export var world_generator_path: NodePath
+@export var ground_layer_path: NodePath
 @export_range(0.5, 20.0, 0.5) var campfire_required_work: float = 6.0
 
 var _player: Node2D
 var _building_layer: WorldBuildingLayer
+var _map_data: WorldMapData
+var _ground_layer: WorldGroundTileLayer
 var _companions: Array[CompanionWorker] = []
 var _work_orders: Array[SettlementWorkOrder] = []
 var _completed_order_count: int = 0
 var _next_companion_index: int = 0
 var _next_order_index: int = 0
 var _was_queue_pressed: bool = false
+var _placement_validator := BuildingPlacementValidatorScript.new()
 
 func _ready() -> void:
 	_player = get_node_or_null(player_path) as Node2D
 	_building_layer = get_node_or_null(building_layer_path) as WorldBuildingLayer
+	_ground_layer = get_node_or_null(ground_layer_path) as WorldGroundTileLayer
+
+	var generator := get_node_or_null(world_generator_path) as WorldGenerator
+	if generator != null:
+		generator.world_generated.connect(_on_world_generated)
+		_map_data = generator.last_map_data
 
 func _process(delta: float) -> void:
 	_handle_debug_queue_input()
@@ -68,8 +80,15 @@ func enqueue_work_order(order_type: String, target_position: Vector2) -> bool:
 
 ## Adds a catalog building work order to the companion queue.
 func enqueue_building_order(building_id: String, target_position: Vector2) -> bool:
-	if BuildingCatalogScript.get_building(building_id) == null:
+	var definition: RefCounted = BuildingCatalogScript.get_building(building_id)
+	if definition == null:
 		return false
+
+	if _map_data != null:
+		var target_cell := _scene_position_to_cell(target_position)
+		if not _placement_validator.can_place_building(_map_data, building_id, target_cell):
+			return false
+		_map_data.mark_structure_footprint(target_cell, definition.get("footprint"))
 
 	var order: SettlementWorkOrder = SettlementWorkOrderScript.new()
 	order.setup_building_order(
@@ -100,8 +119,7 @@ func advance_settlement(delta: float) -> void:
 		if companion != null and companion.is_alive_companion():
 			companion.global_position = companion.global_position.lerp(target_position, clampf(delta * 1.5, 0.0, 1.0))
 
-	if active_order.add_work(work_amount):
-		_complete_order(active_order)
+	if active_order.add_work(work_amount) and _complete_order(active_order):
 		_work_orders.pop_front()
 
 ## Returns how many live companions are currently available.
@@ -168,16 +186,30 @@ func _get_total_work_power() -> float:
 
 	return total
 
-func _complete_order(order: SettlementWorkOrder) -> void:
-	_completed_order_count += 1
-
-	if _building_layer == null:
-		return
-
+func _complete_order(order: SettlementWorkOrder) -> bool:
+	var placed: Node2D = null
+	var building_id := ""
 	if order.order_type == SettlementWorkOrder.BUILDING:
-		_building_layer.place_building(order.building_id, order.target_position)
+		if _building_layer == null:
+			return false
+		building_id = order.building_id
+		placed = _building_layer.place_building(building_id, order.target_position)
 	elif order.order_type == SettlementWorkOrder.BUILD_CAMPFIRE:
-		_building_layer.place_campfire(order.target_position)
+		if _building_layer == null:
+			return false
+		building_id = BuildingCatalogScript.CAMPFIRE
+		placed = _building_layer.place_building(building_id, order.target_position)
+
+	if placed != null and not building_id.is_empty():
+		_reserve_building_footprint(building_id, order.target_position)
+		_completed_order_count += 1
+		return true
+
+	if order.order_type != SettlementWorkOrder.BUILDING and order.order_type != SettlementWorkOrder.BUILD_CAMPFIRE:
+		_completed_order_count += 1
+		return true
+
+	return false
 
 func _get_required_work(order_type: String) -> float:
 	match order_type:
@@ -193,6 +225,36 @@ func _get_required_work_for_building(building_id: String) -> float:
 
 	var footprint: Vector2i = definition.get("footprint")
 	return campfire_required_work * float(maxi(footprint.x, 1) * maxi(footprint.y, 1))
+
+func _on_world_generated(map_data: WorldMapData) -> void:
+	_map_data = map_data
+
+func _reserve_building_footprint(building_id: String, scene_position: Vector2) -> void:
+	if _map_data == null:
+		return
+
+	var definition: RefCounted = BuildingCatalogScript.get_building(building_id)
+	if definition == null:
+		return
+
+	_map_data.mark_structure_footprint(_scene_position_to_cell(scene_position), definition.get("footprint"))
+
+func _scene_position_to_cell(scene_position: Vector2) -> Vector2i:
+	if _ground_layer != null:
+		var render_cell_size := maxf(_ground_layer.render_cell_size, 1.0)
+		return Vector2i(
+			int(floor(scene_position.x / render_cell_size)),
+			int(floor(scene_position.y / render_cell_size))
+		)
+
+	if _map_data != null:
+		var cell_size := maxf(float(_map_data.cell_size), 1.0)
+		return Vector2i(
+			int(floor(scene_position.x / cell_size)),
+			int(floor(scene_position.y / cell_size))
+		)
+
+	return Vector2i.ZERO
 
 func _prune_invalid_companions() -> void:
 	var alive_companions: Array[CompanionWorker] = []

@@ -1,6 +1,7 @@
 class_name GamePlayer
 extends Node2D
 
+const BuildingCatalogScript := preload("res://scripts/buildings/building_catalog.gd")
 const WorldBuildingLayerScript := preload("res://scripts/map/world_building_layer.gd")
 
 signal resource_gathered(resource_type: String, amount: int, used_tool: bool)
@@ -11,6 +12,7 @@ signal food_consumed(food_value: float)
 @export var world_generator_path: NodePath
 @export var ground_layer_path: NodePath
 @export var building_layer_path: NodePath
+@export var construction_controller_path: NodePath
 @export var move_speed: float = 180.0
 @export var gather_radius: float = 96.0
 @export_range(0.5, 3.0, 0.1) var draw_scale: float = 1.2
@@ -23,6 +25,7 @@ var _demon_state: PlayerDemonState = PlayerDemonState.new()
 var _map_data: WorldMapData
 var _ground_layer: WorldGroundTileLayer
 var _building_layer: WorldBuildingLayerScript
+var _construction_controller: Node
 var _facing_direction := Vector2.DOWN
 var _walk_time: float = 0.0
 var _was_gather_pressed: bool = false
@@ -30,12 +33,14 @@ var _was_eat_pressed: bool = false
 var _was_interact_pressed: bool = false
 var _was_place_pressed: bool = false
 var _craft_key_states: Dictionary = {}
+var _build_key_states: Dictionary = {}
 var _last_interaction_message: String = ""
 var _gameplay_input_locks: Dictionary = {}
 
 func _ready() -> void:
 	_ground_layer = get_node_or_null(ground_layer_path) as WorldGroundTileLayer
 	_building_layer = get_node_or_null(building_layer_path) as WorldBuildingLayerScript
+	_construction_controller = get_node_or_null(construction_controller_path)
 
 	var generator := get_node_or_null(world_generator_path) as WorldGenerator
 
@@ -176,13 +181,37 @@ func craft_item(item_id: String) -> bool:
 
 ## Places one crafted campfire at the player's position.
 func place_campfire() -> bool:
-	if _building_layer == null:
+	var can_place_with_controller := (
+		_construction_controller != null
+		and _construction_controller.has_method("try_place_existing_at_scene_position")
+	)
+	if _building_layer == null and not can_place_with_controller:
 		_last_interaction_message = "当前无法放置火堆"
 		return false
 
 	if not inventory.remove_item(PlayerCraftingSystem.CAMPFIRE, 1):
 		_last_interaction_message = "背包中没有火堆"
 		return false
+
+	if can_place_with_controller:
+		var placed_with_controller := bool(
+			_construction_controller.call(
+				"try_place_existing_at_scene_position",
+				BuildingCatalogScript.CAMPFIRE,
+				global_position
+			)
+		)
+		if not placed_with_controller:
+			inventory.add_item(PlayerCraftingSystem.CAMPFIRE, 1)
+			var error := ""
+			if _construction_controller.has_method("get_last_error"):
+				error = String(_construction_controller.call("get_last_error"))
+			_last_interaction_message = "营火放置失败：%s" % error
+			return false
+
+		_last_interaction_message = "火堆已经点燃"
+		campfire_placed.emit(global_position)
+		return true
 
 	var campfire: Node2D = _building_layer.place_campfire(global_position)
 
@@ -194,6 +223,25 @@ func place_campfire() -> bool:
 	_last_interaction_message = "火堆已经点燃"
 	campfire_placed.emit(global_position)
 	return true
+
+## Attempts to construct a catalog building at the player's current scene position.
+func build_catalog_building(building_id: String) -> bool:
+	if _construction_controller == null or not _construction_controller.has_method("try_build_at_scene_position"):
+		_last_interaction_message = "当前无法建造"
+		return false
+
+	var built := bool(_construction_controller.call("try_build_at_scene_position", building_id, global_position))
+	if built:
+		_last_interaction_message = "建造完成"
+		if building_id == BuildingCatalogScript.CAMPFIRE:
+			campfire_placed.emit(global_position)
+		return true
+
+	var error := ""
+	if _construction_controller.has_method("get_last_error"):
+		error = String(_construction_controller.call("get_last_error"))
+	_last_interaction_message = "建造失败：%s" % error
+	return false
 
 func _process(delta: float) -> void:
 	if is_gameplay_input_blocked():
@@ -326,6 +374,8 @@ func _handle_stage_four_actions() -> void:
 	_handle_craft_key(KEY_3, PlayerCraftingSystem.CAMPFIRE)
 	_handle_craft_key(KEY_4, PlayerCraftingSystem.STRAW_MAT)
 	_handle_craft_key(KEY_5, PlayerCraftingSystem.SIMPLE_CHEST)
+	_handle_build_key(KEY_6, BuildingCatalogScript.CAMPFIRE)
+	_handle_build_key(KEY_7, BuildingCatalogScript.STRAW_MAT)
 
 func _handle_craft_key(key_code: Key, item_id: String) -> void:
 	var is_pressed := Input.is_key_pressed(key_code)
@@ -335,6 +385,15 @@ func _handle_craft_key(key_code: Key, item_id: String) -> void:
 		craft_item(item_id)
 
 	_craft_key_states[key_code] = is_pressed
+
+func _handle_build_key(key_code: Key, building_id: String) -> void:
+	var is_pressed := Input.is_key_pressed(key_code)
+	var was_pressed: bool = _build_key_states.get(key_code, false)
+
+	if is_pressed and not was_pressed:
+		build_catalog_building(building_id)
+
+	_build_key_states[key_code] = is_pressed
 
 func _find_nearest_resource() -> WorldResourceInstance:
 	if get_tree() == null:

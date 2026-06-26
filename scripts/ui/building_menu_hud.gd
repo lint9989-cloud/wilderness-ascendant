@@ -36,7 +36,7 @@ func _refresh() -> void:
 		return
 
 	var realm := _get_realm()
-	var lines: Array[String] = ["建造：境界解锁预览"]
+	var lines: Array[String] = ["建造：6 火堆 / 7 草席；境界解锁预览"]
 
 	for building in _building_definitions:
 		var unlock_realm := int(building.get("unlock_realm"))
