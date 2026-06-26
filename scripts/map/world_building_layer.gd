@@ -67,3 +67,17 @@ func count_campfires() -> int:
 			result += 1
 
 	return result
+
+## Returns true when at least one placed building matches the requested id.
+func has_building(building_id: String) -> bool:
+	return get_first_building_by_id(building_id) != null
+
+## Returns the first placed building with the requested id, or null.
+func get_first_building_by_id(building_id: String) -> Node2D:
+	for child in get_children():
+		var building := child as BuildingInstanceScript
+		if building != null and building.building_id == building_id:
+			return building
+		if building_id == BuildingCatalogScript.CAMPFIRE and child is CampfireInstanceScript:
+			return child as Node2D
+	return null
