@@ -29,6 +29,9 @@
 [ext_resource type="Script" path="res://scripts/gameplay/cultivation_controller.gd" id="26_cultivation"]
 [ext_resource type="Script" path="res://scripts/ui/dao_heart_illusion_overlay.gd" id="27_illusion"]
 [ext_resource type="Script" path="res://scripts/ui/survival_systems_hud.gd" id="28_systems_hud"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/generic_building.tscn" id="29_generic_building"]
+[ext_resource type="Script" path="res://scripts/buildings/building_construction_controller.gd" id="30_construction"]
+[ext_resource type="Script" path="res://scripts/ui/building_menu_hud.gd" id="31_building_menu_hud"]
 
 [node name="GameMap" type="Node2D" unique_id=1632031630]
 
@@ -76,6 +79,15 @@ ground_layer_path = NodePath("../gasslandmaplayer")
 z_index = 11
 script = ExtResource("16_building_layer")
 campfire_scene = ExtResource("17_campfire_scene")
+generic_building_scene = ExtResource("29_generic_building")
+
+[node name="BuildingConstructionController" type="Node" parent="."]
+script = ExtResource("30_construction")
+player_path = NodePath("../GamePlayer")
+building_layer_path = NodePath("../BuildingLayer")
+world_generator_path = NodePath("../WorldGenerator")
+ground_layer_path = NodePath("../gasslandmaplayer")
+cultivation_controller_path = NodePath("../CultivationController")
 
 [node name="SettlementController" type="Node2D" parent="."]
 z_index = 18
@@ -154,8 +166,14 @@ script = ExtResource("21_crafting_menu_hud")
 player_path = NodePath("../GamePlayer")
 tutorial_path = NodePath("../FirstDayTutorial")
 
-[node name="SurvivalSystemsHud" type="CanvasLayer" parent="."]
+[node name="BuildingMenuHud" type="CanvasLayer" parent="."]
 layer = 22
+script = ExtResource("31_building_menu_hud")
+construction_controller_path = NodePath("../BuildingConstructionController")
+cultivation_controller_path = NodePath("../CultivationController")
+
+[node name="SurvivalSystemsHud" type="CanvasLayer" parent="."]
+layer = 23
 script = ExtResource("28_systems_hud")
 ghost_threat_path = NodePath("../GhostNightThreat")
 human_director_path = NodePath("../HumanEncounterDirector")
