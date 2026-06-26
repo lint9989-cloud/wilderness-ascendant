@@ -28,13 +28,9 @@ var _building_layer: WorldBuildingLayerScript
 var _construction_controller: Node
 var _gathering_interactor: Node
 var _building_interactor: Node
+var _input_controller: Node
 var _facing_direction := Vector2.DOWN
 var _walk_time: float = 0.0
-var _was_gather_pressed: bool = false
-var _was_eat_pressed: bool = false
-var _was_interact_pressed: bool = false
-var _was_place_pressed: bool = false
-var _craft_key_states: Dictionary = {}
 var _last_interaction_message: String = ""
 var _gameplay_input_locks: Dictionary = {}
 
@@ -43,6 +39,7 @@ func _ready() -> void:
 	_building_layer = get_node_or_null(building_layer_path) as WorldBuildingLayerScript
 	_construction_controller = get_node_or_null(construction_controller_path)
 	_setup_interactors()
+	_setup_input_controller()
 
 	var generator := get_node_or_null(world_generator_path) as WorldGenerator
 
@@ -214,13 +211,17 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 
+	if _input_controller == null:
+		_setup_input_controller()
 	var is_resting := Input.is_key_pressed(KEY_SHIFT)
-	var input_direction := _get_input_direction()
+	var input_direction: Vector2 = Vector2.ZERO
+	if _input_controller != null and _input_controller.has_method("get_input_direction"):
+		input_direction = _input_controller.call("get_input_direction")
 	var is_moving := not input_direction.is_zero_approx()
 
 	survival_stats.tick(delta, is_moving, is_resting)
-	_handle_debug_survival_actions()
-	_handle_stage_four_actions()
+	if _input_controller != null and _input_controller.has_method("handle_actions"):
+		_input_controller.call("handle_actions")
 
 	if not is_moving:
 		queue_redraw()
@@ -282,73 +283,13 @@ func _on_world_generated(map_data: WorldMapData) -> void:
 	_clamp_to_map()
 	queue_redraw()
 
-func _get_input_direction() -> Vector2:
-	if Input.is_key_pressed(KEY_SHIFT):
-		return Vector2.ZERO
-
-	var direction := Vector2.ZERO
-
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		direction.x -= 1.0
-
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		direction.x += 1.0
-
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		direction.y -= 1.0
-
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		direction.y += 1.0
-
-	if direction.is_zero_approx():
-		return Vector2.ZERO
-
-	return direction.normalized()
-
-func _handle_debug_survival_actions() -> void:
-	var gather_pressed := Input.is_key_pressed(KEY_G)
-
-	if gather_pressed and not _was_gather_pressed:
-		debug_gather()
-
-	_was_gather_pressed = gather_pressed
-
-	var eat_pressed := Input.is_key_pressed(KEY_F)
-
-	if eat_pressed and not _was_eat_pressed:
-		eat_food_from_inventory()
-
-	_was_eat_pressed = eat_pressed
-
-func _handle_stage_four_actions() -> void:
-	var interact_pressed := Input.is_key_pressed(KEY_E)
-
-	if interact_pressed and not _was_interact_pressed:
-		gather_nearest_resource()
-
-	_was_interact_pressed = interact_pressed
-
-	var place_pressed := Input.is_key_pressed(KEY_R)
-
-	if place_pressed and not _was_place_pressed:
-		place_campfire()
-
-	_was_place_pressed = place_pressed
-	_handle_craft_key(KEY_1, PlayerCraftingSystem.STONE_AXE)
-	_handle_craft_key(KEY_2, PlayerCraftingSystem.STONE_PICKAXE)
-	_handle_craft_key(KEY_3, PlayerCraftingSystem.CAMPFIRE)
-	_handle_craft_key(KEY_4, PlayerCraftingSystem.STRAW_MAT)
-	_handle_craft_key(KEY_5, PlayerCraftingSystem.SIMPLE_CHEST)
-
-func _handle_craft_key(key_code: Key, item_id: String) -> void:
-	var is_pressed := Input.is_key_pressed(key_code)
-	var was_pressed: bool = _craft_key_states.get(key_code, false)
-
-	if is_pressed and not was_pressed:
-		craft_item(item_id)
-
-	_craft_key_states[key_code] = is_pressed
-
+func _setup_input_controller() -> void:
+	_input_controller = _get_or_create_interactor(
+		"PlayerInputController",
+		"res://scripts/player/player_input_controller.gd"
+	)
+	if _input_controller != null and _input_controller.has_method("setup"):
+		_input_controller.call("setup", self)
 
 func _setup_interactors() -> void:
 	_gathering_interactor = _get_or_create_interactor(
