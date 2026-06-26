@@ -35,6 +35,8 @@
 [ext_resource type="Script" path="res://scripts/buildings/building_blueprint_preview.gd" id="32_blueprint_preview"]
 [ext_resource type="Script" path="res://scripts/production/production_controller.gd" id="33_production_controller"]
 [ext_resource type="Script" path="res://scripts/ui/production_menu_hud.gd" id="34_production_menu"]
+[ext_resource type="Script" path="res://scripts/player/player_gathering_interactor.gd" id="35_player_gathering"]
+[ext_resource type="Script" path="res://scripts/player/player_building_interactor.gd" id="36_player_building"]
 
 [node name="GameMap" type="Node2D" unique_id=1632031630]
 
@@ -112,6 +114,12 @@ world_generator_path = NodePath("../WorldGenerator")
 ground_layer_path = NodePath("../gasslandmaplayer")
 building_layer_path = NodePath("../BuildingLayer")
 construction_controller_path = NodePath("../BuildingConstructionController")
+
+[node name="PlayerGatheringInteractor" type="Node" parent="GamePlayer"]
+script = ExtResource("35_player_gathering")
+
+[node name="PlayerBuildingInteractor" type="Node" parent="GamePlayer"]
+script = ExtResource("36_player_building")
 
 [node name="HumanEncounterDirector" type="Node2D" parent="."]
 z_index = 19

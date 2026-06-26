@@ -26,6 +26,8 @@ var _map_data: WorldMapData
 var _ground_layer: WorldGroundTileLayer
 var _building_layer: WorldBuildingLayerScript
 var _construction_controller: Node
+var _gathering_interactor: Node
+var _building_interactor: Node
 var _facing_direction := Vector2.DOWN
 var _walk_time: float = 0.0
 var _was_gather_pressed: bool = false
@@ -40,6 +42,7 @@ func _ready() -> void:
 	_ground_layer = get_node_or_null(ground_layer_path) as WorldGroundTileLayer
 	_building_layer = get_node_or_null(building_layer_path) as WorldBuildingLayerScript
 	_construction_controller = get_node_or_null(construction_controller_path)
+	_setup_interactors()
 
 	var generator := get_node_or_null(world_generator_path) as WorldGenerator
 
@@ -87,6 +90,14 @@ func get_crafting_system() -> PlayerCraftingSystem:
 ## Returns the most recent gather or crafting feedback message.
 func get_last_interaction_message() -> String:
 	return _last_interaction_message
+
+## Updates the latest player interaction message from delegated interactors.
+func set_last_interaction_message(message: String) -> void:
+	_last_interaction_message = message
+
+## Emits campfire placement from delegated building logic.
+func emit_campfire_placed(scene_position: Vector2) -> void:
+	campfire_placed.emit(scene_position)
 
 ## Enables or disables movement and gameplay hotkeys while an interface is open.
 func set_gameplay_input_blocked(is_blocked: bool) -> void:
@@ -161,8 +172,11 @@ func gather_resource(resource: WorldResourceInstance) -> bool:
 
 ## Attempts to gather the nearest resource within gather radius.
 func gather_nearest_resource() -> bool:
-	var nearest_resource := _find_nearest_resource()
-	return gather_resource(nearest_resource)
+	if _gathering_interactor == null:
+		_setup_interactors()
+	if _gathering_interactor != null and _gathering_interactor.has_method("gather_nearest_resource"):
+		return bool(_gathering_interactor.call("gather_nearest_resource"))
+	return gather_resource(null)
 
 ## Attempts to craft the requested item from inventory materials.
 func craft_item(item_id: String) -> bool:
@@ -180,66 +194,18 @@ func craft_item(item_id: String) -> bool:
 
 ## Places one crafted campfire at the player's position.
 func place_campfire() -> bool:
-	var can_place_with_controller := (
-		_construction_controller != null
-		and _construction_controller.has_method("try_place_existing_at_scene_position")
-	)
-	if _building_layer == null and not can_place_with_controller:
-		_last_interaction_message = "当前无法放置火堆"
-		return false
-
-	if not inventory.remove_item(PlayerCraftingSystem.CAMPFIRE, 1):
-		_last_interaction_message = "背包中没有火堆"
-		return false
-
-	if can_place_with_controller:
-		var placed_with_controller := bool(
-			_construction_controller.call(
-				"try_place_existing_at_scene_position",
-				BuildingCatalogScript.CAMPFIRE,
-				global_position
-			)
-		)
-		if not placed_with_controller:
-			inventory.add_item(PlayerCraftingSystem.CAMPFIRE, 1)
-			var error := ""
-			if _construction_controller.has_method("get_last_error"):
-				error = String(_construction_controller.call("get_last_error"))
-			_last_interaction_message = "营火放置失败：%s" % error
-			return false
-
-		_last_interaction_message = "火堆已经点燃"
-		campfire_placed.emit(global_position)
-		return true
-
-	var campfire: Node2D = _building_layer.place_campfire(global_position)
-
-	if campfire == null:
-		inventory.add_item(PlayerCraftingSystem.CAMPFIRE, 1)
-		_last_interaction_message = "火堆放置失败"
-		return false
-
-	_last_interaction_message = "火堆已经点燃"
-	campfire_placed.emit(global_position)
-	return true
+	if _building_interactor == null:
+		_setup_interactors()
+	if _building_interactor != null and _building_interactor.has_method("place_campfire"):
+		return bool(_building_interactor.call("place_campfire"))
+	return false
 
 ## Attempts to construct a catalog building at the player's current scene position.
 func build_catalog_building(building_id: String) -> bool:
-	if _construction_controller == null or not _construction_controller.has_method("try_build_at_scene_position"):
-		_last_interaction_message = "当前无法建造"
-		return false
-
-	var built := bool(_construction_controller.call("try_build_at_scene_position", building_id, global_position))
-	if built:
-		_last_interaction_message = "建造完成"
-		if building_id == BuildingCatalogScript.CAMPFIRE:
-			campfire_placed.emit(global_position)
-		return true
-
-	var error := ""
-	if _construction_controller.has_method("get_last_error"):
-		error = String(_construction_controller.call("get_last_error"))
-	_last_interaction_message = "建造失败：%s" % error
+	if _building_interactor == null:
+		_setup_interactors()
+	if _building_interactor != null and _building_interactor.has_method("build_catalog_building"):
+		return bool(_building_interactor.call("build_catalog_building", building_id))
 	return false
 
 func _process(delta: float) -> void:
@@ -384,37 +350,37 @@ func _handle_craft_key(key_code: Key, item_id: String) -> void:
 	_craft_key_states[key_code] = is_pressed
 
 
-func _find_nearest_resource() -> WorldResourceInstance:
-	if get_tree() == null:
+func _setup_interactors() -> void:
+	_gathering_interactor = _get_or_create_interactor(
+		"PlayerGatheringInteractor",
+		"res://scripts/player/player_gathering_interactor.gd"
+	)
+	if _gathering_interactor != null and _gathering_interactor.has_method("setup"):
+		_gathering_interactor.call("setup", self)
+
+	_building_interactor = _get_or_create_interactor(
+		"PlayerBuildingInteractor",
+		"res://scripts/player/player_building_interactor.gd"
+	)
+	if _building_interactor != null and _building_interactor.has_method("setup"):
+		_building_interactor.call("setup", self, _building_layer, _construction_controller)
+
+func _get_or_create_interactor(node_name: String, script_path: String) -> Node:
+	var interactor := get_node_or_null(node_name)
+	if interactor != null:
+		return interactor
+
+	var interactor_script := load(script_path) as Script
+	if interactor_script == null:
 		return null
 
-	var compatible_resource := _find_nearest_resource_by_compatibility(true)
+	interactor = interactor_script.new() as Node
+	if interactor == null:
+		return null
 
-	if compatible_resource != null:
-		return compatible_resource
-
-	return _find_nearest_resource_by_compatibility(false)
-
-func _find_nearest_resource_by_compatibility(require_compatible: bool) -> WorldResourceInstance:
-	var nearest_resource: WorldResourceInstance = null
-	var nearest_distance := gather_radius
-
-	for node in get_tree().get_nodes_in_group("gatherable_resource"):
-		var resource := node as WorldResourceInstance
-
-		if resource == null or not resource.can_gather():
-			continue
-
-		if require_compatible and not resource.can_gather_with(inventory):
-			continue
-
-		var distance := global_position.distance_to(resource.global_position)
-
-		if distance <= nearest_distance:
-			nearest_distance = distance
-			nearest_resource = resource
-
-	return nearest_resource
+	interactor.name = node_name
+	add_child(interactor)
+	return interactor
 
 func _clamp_to_map() -> void:
 	if _ground_layer == null or _map_data == null:
