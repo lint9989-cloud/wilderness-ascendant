@@ -32,6 +32,7 @@
 [ext_resource type="PackedScene" path="res://scenes/buildings/generic_building.tscn" id="29_generic_building"]
 [ext_resource type="Script" path="res://scripts/buildings/building_construction_controller.gd" id="30_construction"]
 [ext_resource type="Script" path="res://scripts/ui/building_menu_hud.gd" id="31_building_menu_hud"]
+[ext_resource type="Script" path="res://scripts/buildings/building_blueprint_preview.gd" id="32_blueprint_preview"]
 
 [node name="GameMap" type="Node2D" unique_id=1632031630]
 
@@ -81,6 +82,10 @@ script = ExtResource("16_building_layer")
 campfire_scene = ExtResource("17_campfire_scene")
 generic_building_scene = ExtResource("29_generic_building")
 
+[node name="BuildingBlueprintPreview" type="Node2D" parent="."]
+z_index = 12
+script = ExtResource("32_blueprint_preview")
+
 [node name="BuildingConstructionController" type="Node" parent="."]
 script = ExtResource("30_construction")
 player_path = NodePath("../GamePlayer")
@@ -88,6 +93,7 @@ building_layer_path = NodePath("../BuildingLayer")
 world_generator_path = NodePath("../WorldGenerator")
 ground_layer_path = NodePath("../gasslandmaplayer")
 cultivation_controller_path = NodePath("../CultivationController")
+blueprint_preview_path = NodePath("../BuildingBlueprintPreview")
 
 [node name="SettlementController" type="Node2D" parent="."]
 z_index = 18
