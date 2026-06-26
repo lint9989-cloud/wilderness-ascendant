@@ -178,6 +178,7 @@ tutorial_path = NodePath("../FirstDayTutorial")
 [node name="BuildingMenuHud" type="CanvasLayer" parent="."]
 layer = 22
 script = ExtResource("31_building_menu_hud")
+player_path = NodePath("../GamePlayer")
 construction_controller_path = NodePath("../BuildingConstructionController")
 cultivation_controller_path = NodePath("../CultivationController")
 

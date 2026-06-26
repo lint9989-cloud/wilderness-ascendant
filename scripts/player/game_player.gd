@@ -33,7 +33,6 @@ var _was_eat_pressed: bool = false
 var _was_interact_pressed: bool = false
 var _was_place_pressed: bool = false
 var _craft_key_states: Dictionary = {}
-var _build_key_states: Dictionary = {}
 var _last_interaction_message: String = ""
 var _gameplay_input_locks: Dictionary = {}
 
@@ -374,8 +373,6 @@ func _handle_stage_four_actions() -> void:
 	_handle_craft_key(KEY_3, PlayerCraftingSystem.CAMPFIRE)
 	_handle_craft_key(KEY_4, PlayerCraftingSystem.STRAW_MAT)
 	_handle_craft_key(KEY_5, PlayerCraftingSystem.SIMPLE_CHEST)
-	_handle_build_key(KEY_6, BuildingCatalogScript.CAMPFIRE)
-	_handle_build_key(KEY_7, BuildingCatalogScript.STRAW_MAT)
 
 func _handle_craft_key(key_code: Key, item_id: String) -> void:
 	var is_pressed := Input.is_key_pressed(key_code)
@@ -386,14 +383,6 @@ func _handle_craft_key(key_code: Key, item_id: String) -> void:
 
 	_craft_key_states[key_code] = is_pressed
 
-func _handle_build_key(key_code: Key, building_id: String) -> void:
-	var is_pressed := Input.is_key_pressed(key_code)
-	var was_pressed: bool = _build_key_states.get(key_code, false)
-
-	if is_pressed and not was_pressed:
-		build_catalog_building(building_id)
-
-	_build_key_states[key_code] = is_pressed
 
 func _find_nearest_resource() -> WorldResourceInstance:
 	if get_tree() == null:

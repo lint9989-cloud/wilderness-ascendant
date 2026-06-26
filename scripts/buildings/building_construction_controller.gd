@@ -147,6 +147,25 @@ func cancel_blueprint() -> void:
 func is_blueprint_active() -> bool:
 	return not _active_blueprint_id.is_empty()
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_blueprint_active():
+		return
+
+	var mouse_button := event as InputEventMouseButton
+	if mouse_button != null and mouse_button.pressed and not mouse_button.double_click:
+		if mouse_button.button_index == MOUSE_BUTTON_LEFT:
+			update_blueprint_cell(_scene_position_to_cell(get_viewport().get_mouse_position()))
+			confirm_blueprint()
+			get_viewport().set_input_as_handled()
+		elif mouse_button.button_index == MOUSE_BUTTON_RIGHT:
+			cancel_blueprint()
+			get_viewport().set_input_as_handled()
+
+	var key_event := event as InputEventKey
+	if key_event != null and key_event.pressed and not key_event.echo and key_event.keycode == KEY_ESCAPE:
+		cancel_blueprint()
+		get_viewport().set_input_as_handled()
+
 ## Attempts to place an already-crafted building item while still validating and reserving map data.
 func try_place_existing_at_scene_position(building_id: String, scene_position: Vector2) -> bool:
 	_last_error = ""
