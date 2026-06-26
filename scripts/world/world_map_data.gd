@@ -80,6 +80,16 @@ func add_point_of_interest(marker: WorldPointOfInterestData) -> void:
 		cell.point_of_interest_id = marker.id
 		cell.has_structure = true
 
+## Marks every logical cell in a placed building footprint as structure-occupied.
+func mark_structure_footprint(anchor_cell: Vector2i, footprint: Vector2i) -> void:
+	var safe_footprint := Vector2i(maxi(footprint.x, 1), maxi(footprint.y, 1))
+
+	for offset_x in range(safe_footprint.x):
+		for offset_y in range(safe_footprint.y):
+			var cell := get_cell(anchor_cell + Vector2i(offset_x, offset_y))
+			if cell != null:
+				cell.has_structure = true
+
 ## Adds a road path and marks every path cell as road data.
 func add_road_path(path: WorldRoadPathData) -> void:
 	road_paths.append(path)
