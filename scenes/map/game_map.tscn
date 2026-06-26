@@ -33,6 +33,8 @@
 [ext_resource type="Script" path="res://scripts/buildings/building_construction_controller.gd" id="30_construction"]
 [ext_resource type="Script" path="res://scripts/ui/building_menu_hud.gd" id="31_building_menu_hud"]
 [ext_resource type="Script" path="res://scripts/buildings/building_blueprint_preview.gd" id="32_blueprint_preview"]
+[ext_resource type="Script" path="res://scripts/production/production_controller.gd" id="33_production_controller"]
+[ext_resource type="Script" path="res://scripts/ui/production_menu_hud.gd" id="34_production_menu"]
 
 [node name="GameMap" type="Node2D" unique_id=1632031630]
 
@@ -141,6 +143,12 @@ time_system_path = NodePath("../WorldTimeSystem")
 script = ExtResource("26_cultivation")
 player_path = NodePath("../GamePlayer")
 
+[node name="ProductionController" type="Node" parent="."]
+script = ExtResource("33_production_controller")
+player_path = NodePath("../GamePlayer")
+building_layer_path = NodePath("../BuildingLayer")
+cultivation_controller_path = NodePath("../CultivationController")
+
 [node name="Camera2D" type="Camera2D" parent="." unique_id=367313243]
 script = ExtResource("3_camera_controller")
 target_renderer_path = NodePath("../gasslandmaplayer")
@@ -189,6 +197,12 @@ ghost_threat_path = NodePath("../GhostNightThreat")
 human_director_path = NodePath("../HumanEncounterDirector")
 settlement_path = NodePath("../SettlementController")
 cultivation_path = NodePath("../CultivationController")
+
+[node name="ProductionMenuHud" type="CanvasLayer" parent="."]
+layer = 24
+script = ExtResource("34_production_menu")
+player_path = NodePath("../GamePlayer")
+production_controller_path = NodePath("../ProductionController")
 
 [node name="DaoHeartIllusionOverlay" type="Control" parent="."]
 z_index = 100

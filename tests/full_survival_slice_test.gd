@@ -273,6 +273,8 @@ func _validate_poi_road_layer_and_scene_integration() -> bool:
 	var scene_building_layer := game_map.get_node_or_null("BuildingLayer") as WorldBuildingLayerScript
 	var scene_construction_controller := game_map.get_node_or_null("BuildingConstructionController")
 	var scene_building_menu := game_map.get_node_or_null("BuildingMenuHud")
+	var scene_production_controller := game_map.get_node_or_null("ProductionController")
+	var scene_production_menu := game_map.get_node_or_null("ProductionMenuHud")
 	var scene_player := game_map.get_node_or_null("GamePlayer")
 	var scene_settlement := game_map.get_node_or_null("SettlementController")
 	var scene_passed := (
@@ -283,9 +285,14 @@ func _validate_poi_road_layer_and_scene_integration() -> bool:
 		and _expect_true("game map has POI road layer", game_map.get_node_or_null("PoiRoadLayer") != null)
 		and _expect_true("game map has building construction controller", scene_construction_controller != null)
 		and _expect_true("game map has building menu HUD", scene_building_menu != null)
+		and _expect_true("game map has production controller", scene_production_controller != null)
+		and _expect_true("game map has production menu HUD", scene_production_menu != null)
 		and _expect_true("game map building layer has generic building scene", scene_building_layer != null and scene_building_layer.generic_building_scene != null)
 		and _expect_true("construction controller targets player", scene_construction_controller != null and scene_construction_controller.get("player_path") == NodePath("../GamePlayer"))
 		and _expect_true("construction controller targets building layer", scene_construction_controller != null and scene_construction_controller.get("building_layer_path") == NodePath("../BuildingLayer"))
+		and _expect_true("production controller targets player", scene_production_controller != null and scene_production_controller.get("player_path") == NodePath("../GamePlayer"))
+		and _expect_true("production controller targets building layer", scene_production_controller != null and scene_production_controller.get("building_layer_path") == NodePath("../BuildingLayer"))
+		and _expect_true("production menu targets controller", scene_production_menu != null and scene_production_menu.get("production_controller_path") == NodePath("../ProductionController"))
 		and _expect_true("game player targets construction controller", scene_player != null and scene_player.get("construction_controller_path") == NodePath("../BuildingConstructionController"))
 		and _expect_true("settlement targets world generator", scene_settlement != null and scene_settlement.get("world_generator_path") == NodePath("../WorldGenerator"))
 		and _expect_true("settlement targets ground layer", scene_settlement != null and scene_settlement.get("ground_layer_path") == NodePath("../gasslandmaplayer"))
