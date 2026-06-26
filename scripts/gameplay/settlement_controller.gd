@@ -3,6 +3,7 @@ extends Node2D
 
 const CompanionWorkerScript := preload("res://scripts/gameplay/companion_worker.gd")
 const SettlementWorkOrderScript := preload("res://scripts/gameplay/settlement_work_order.gd")
+const BuildingCatalogScript := preload("res://scripts/buildings/building_catalog.gd")
 
 @export var player_path: NodePath
 @export var building_layer_path: NodePath
@@ -48,12 +49,34 @@ func enqueue_work_order(order_type: String, target_position: Vector2) -> bool:
 	if order_type.is_empty():
 		return false
 
+	if order_type == SettlementWorkOrder.BUILD_CAMPFIRE:
+		return enqueue_building_order(BuildingCatalogScript.CAMPFIRE, target_position)
+
+	if order_type == SettlementWorkOrder.BUILDING:
+		return false
+
 	var order: SettlementWorkOrder = SettlementWorkOrderScript.new()
 	order.setup(
 		"order_%02d" % _next_order_index,
 		order_type,
 		target_position,
 		_get_required_work(order_type)
+	)
+	_next_order_index += 1
+	_work_orders.append(order)
+	return true
+
+## Adds a catalog building work order to the companion queue.
+func enqueue_building_order(building_id: String, target_position: Vector2) -> bool:
+	if BuildingCatalogScript.get_building(building_id) == null:
+		return false
+
+	var order: SettlementWorkOrder = SettlementWorkOrderScript.new()
+	order.setup_building_order(
+		"order_%02d" % _next_order_index,
+		building_id,
+		target_position,
+		_get_required_work_for_building(building_id)
 	)
 	_next_order_index += 1
 	_work_orders.append(order)
@@ -148,15 +171,28 @@ func _get_total_work_power() -> float:
 func _complete_order(order: SettlementWorkOrder) -> void:
 	_completed_order_count += 1
 
-	if order.order_type == SettlementWorkOrder.BUILD_CAMPFIRE and _building_layer != null:
+	if _building_layer == null:
+		return
+
+	if order.order_type == SettlementWorkOrder.BUILDING:
+		_building_layer.place_building(order.building_id, order.target_position)
+	elif order.order_type == SettlementWorkOrder.BUILD_CAMPFIRE:
 		_building_layer.place_campfire(order.target_position)
 
 func _get_required_work(order_type: String) -> float:
 	match order_type:
 		SettlementWorkOrder.BUILD_CAMPFIRE:
-			return campfire_required_work
+			return _get_required_work_for_building(BuildingCatalogScript.CAMPFIRE)
 		_:
 			return campfire_required_work
+
+func _get_required_work_for_building(building_id: String) -> float:
+	var definition: RefCounted = BuildingCatalogScript.get_building(building_id)
+	if definition == null:
+		return campfire_required_work
+
+	var footprint: Vector2i = definition.get("footprint")
+	return campfire_required_work * float(maxi(footprint.x, 1) * maxi(footprint.y, 1))
 
 func _prune_invalid_companions() -> void:
 	var alive_companions: Array[CompanionWorker] = []

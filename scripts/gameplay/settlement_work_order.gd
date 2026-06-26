@@ -3,9 +3,11 @@ extends RefCounted
 
 const BUILD_CAMPFIRE: String = "build_campfire"
 const BUILD_CACHE: String = "build_cache"
+const BUILDING: String = "building"
 
 var order_id: String = ""
 var order_type: String = BUILD_CAMPFIRE
+var building_id: String = ""
 var target_position: Vector2 = Vector2.ZERO
 var required_work: float = 6.0
 var progress: float = 0.0
@@ -22,6 +24,17 @@ func setup(
 	target_position = new_target_position
 	required_work = maxf(new_required_work, 0.1)
 	progress = 0.0
+	building_id = ""
+
+## Configures a settlement work order for one specific catalog building id.
+func setup_building_order(
+	new_order_id: String,
+	new_building_id: String,
+	new_target_position: Vector2,
+	new_required_work: float = 6.0
+) -> void:
+	setup(new_order_id, BUILDING, new_target_position, new_required_work)
+	building_id = new_building_id
 
 ## Adds companion work and returns whether the order is now complete.
 func add_work(amount: float) -> bool:
@@ -43,4 +56,5 @@ func get_snapshot() -> Dictionary[String, Variant]:
 		"target_position": target_position,
 		"required_work": required_work,
 		"progress": progress,
+		"building_id": building_id,
 	}
