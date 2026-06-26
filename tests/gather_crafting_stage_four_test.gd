@@ -31,6 +31,7 @@ func _init() -> void:
 func _validate_resource_layer_instancing() -> bool:
 	var generator: WorldGenerator = WorldGeneratorScript.new()
 	generator.auto_generate_on_ready = false
+	generator.generate_ecology_resources = false
 	generator.generate_points_of_interest = false
 	generator.generate_roads = false
 	var map_data := generator.generate_world(1001)

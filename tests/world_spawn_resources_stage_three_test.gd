@@ -59,6 +59,7 @@ func _create_stage_three_generator() -> WorldGenerator:
 	generator.cell_size = EXPECTED_CELL_SIZE
 	generator.auto_generate_on_ready = false
 	generator.generate_spawn_and_starting_resources = true
+	generator.generate_ecology_resources = false
 	generator.generate_points_of_interest = false
 	generator.generate_roads = false
 	return generator

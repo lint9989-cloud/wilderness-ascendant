@@ -55,21 +55,22 @@ func _clear_instances() -> void:
 	_instances_by_marker_id.clear()
 
 func _spawn_resource_instances() -> void:
-	if _map_data == null or _ground_layer == null:
+	if _map_data == null:
 		return
 
 	for marker in _map_data.resource_markers:
 		var scene := _get_scene_for_resource_type(marker.resource_type)
+		var instance: WorldResourceInstance = null
 
-		if scene == null:
-			continue
-
-		var instance := scene.instantiate() as WorldResourceInstance
+		if scene != null:
+			instance = scene.instantiate() as WorldResourceInstance
+		else:
+			instance = WorldResourceInstance.new()
 
 		if instance == null:
 			continue
 
-		var scene_position := _ground_layer.world_to_map_position(marker.world_position)
+		var scene_position := _get_scene_position(marker)
 		add_child(instance)
 		instance.setup_from_marker(marker, scene_position)
 		_instances_by_marker_id[marker.id] = instance
@@ -86,3 +87,9 @@ func _get_scene_for_resource_type(resource_type: String) -> PackedScene:
 			return food_scene
 		_:
 			return null
+
+func _get_scene_position(marker: WorldResourceMarkerData) -> Vector2:
+	if _ground_layer != null:
+		return _ground_layer.world_to_map_position(marker.world_position)
+
+	return marker.world_position

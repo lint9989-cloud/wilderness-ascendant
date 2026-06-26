@@ -3,6 +3,8 @@ extends Node
 
 signal world_generated(map_data: WorldMapData)
 
+const WorldEcologyResourceGeneratorScript := preload("res://scripts/world/world_ecology_resource_generator.gd")
+
 const DEFAULT_MAP_WIDTH: int = 256
 const DEFAULT_MAP_HEIGHT: int = 256
 const DEFAULT_CELL_SIZE: int = 64
@@ -22,6 +24,7 @@ const DEFAULT_CELL_SIZE: int = 64
 @export_range(0, 4, 1) var biome_smoothing_iterations: int = 2
 @export var guarantee_biome_regions: bool = true
 @export var generate_spawn_and_starting_resources: bool = true
+@export var generate_ecology_resources: bool = true
 @export var generate_points_of_interest: bool = true
 @export var generate_roads: bool = true
 
@@ -57,6 +60,10 @@ func generate_world(seed_value: int) -> WorldMapData:
 	if generate_spawn_and_starting_resources:
 		var spawn_generator := WorldSpawnGenerator.new()
 		spawn_generator.generate_spawn_and_starting_resources(map_data, world_seed)
+
+	if generate_ecology_resources:
+		var ecology_generator := WorldEcologyResourceGeneratorScript.new()
+		ecology_generator.generate_ecology_resources(map_data, world_seed)
 
 	if generate_points_of_interest:
 		var poi_generator := WorldPointOfInterestGenerator.new()
